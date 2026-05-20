@@ -1,0 +1,1502 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>東京 10 日 · Tokyo 2026</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@400;700;900&family=Shippori+Mincho:wght@500;700;900&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<!-- Leaflet CSS & JS -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+  integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+  crossorigin=""/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+  integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+  crossorigin=""></script>
+<style>
+:root {
+  /* 和紙米白 + 焦糖棕 palette */
+  --bg: #f5f0e6;
+  --bg-card: #ede4d3;
+  --bg-card-hover: #e4d8c1;
+  --border: #d4c5a8;
+  --border-soft: #e0d2b6;
+  --text: #3d2914;
+  --text-dim: #6b5640;
+  --text-faint: #9a8870;
+  --accent: #8b5a3c;
+  --accent-light: #a67149;
+  --accent-bg: rgba(139, 90, 60, 0.1);
+  --accent-bg-strong: rgba(139, 90, 60, 0.18);
+
+  /* 5 色分類 */
+  --cat-food: #5a7a3e;
+  --cat-shop: #3d6e8c;
+  --cat-sight: #b8732e;
+  --cat-transit: #a04b5e;
+  --cat-exp: #6e4a8c;
+  --cat-food-bg: rgba(90, 122, 62, 0.12);
+  --cat-shop-bg: rgba(61, 110, 140, 0.12);
+  --cat-sight-bg: rgba(184, 115, 46, 0.12);
+  --cat-transit-bg: rgba(160, 75, 94, 0.12);
+  --cat-exp-bg: rgba(110, 74, 140, 0.12);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: "Shippori Mincho", "Noto Serif JP", "Songti TC", "PMingLiU", serif;
+  -webkit-font-smoothing: antialiased;
+  min-height: 100vh;
+}
+body {
+  background-image:
+    radial-gradient(ellipse at top, rgba(139, 90, 60, 0.06) 0%, transparent 50%),
+    radial-gradient(ellipse at bottom, rgba(184, 115, 46, 0.04) 0%, transparent 50%);
+  background-color: var(--bg);
+}
+.container { max-width: 720px; margin: 0 auto; padding: 0 16px 80px; }
+
+/* ============ Header ============ */
+.hero {
+  position: relative;
+  padding: 48px 0 32px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 20px;
+}
+.hero-deco {
+  position: absolute;
+  top: 20px;
+  right: 10px;
+  font-family: "Shippori Mincho", serif;
+  font-size: 110px;
+  font-weight: 900;
+  color: rgba(139, 90, 60, 0.1);
+  letter-spacing: -0.05em;
+  line-height: 0.85;
+  pointer-events: none;
+  user-select: none;
+}
+.hero-tag {
+  display: inline-block;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 11px;
+  letter-spacing: 0.2em;
+  color: var(--accent);
+  text-transform: uppercase;
+  margin-bottom: 12px;
+  padding: 4px 10px;
+  border: 1px solid var(--accent);
+  border-radius: 2px;
+}
+.hero h1 {
+  font-family: "Shippori Mincho", serif;
+  font-size: 38px;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  margin-bottom: 8px;
+}
+.hero h1 .accent { color: var(--accent); }
+.hero-sub {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 13px;
+  color: var(--text-dim);
+  letter-spacing: 0.05em;
+}
+.hero-meta {
+  display: flex;
+  gap: 16px;
+  margin-top: 18px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  font-family: "JetBrains Mono", monospace;
+  color: var(--text-faint);
+}
+.hero-meta span { display: flex; align-items: center; gap: 6px; }
+.hero-meta .dot {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--accent);
+}
+
+/* 全域提醒 banner */
+.notice-banner {
+  background: rgba(184, 115, 46, 0.08);
+  border: 1px solid rgba(184, 115, 46, 0.25);
+  border-radius: 10px;
+  padding: 10px 14px;
+  margin-bottom: 16px;
+  font-size: 12px;
+  color: var(--text-dim);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  line-height: 1.5;
+}
+.notice-banner-icon { color: var(--cat-sight); flex-shrink: 0; }
+
+/* ============ Day tabs ============ */
+.day-tabs {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 8px 0 14px;
+  margin-bottom: 16px;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  border-bottom: 1px solid var(--border);
+}
+.day-tabs::-webkit-scrollbar { display: none; }
+.day-tab {
+  flex-shrink: 0;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 14px;
+  min-width: 76px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  text-align: center;
+  font-family: inherit;
+  color: var(--text-dim);
+}
+.day-tab:hover { background: var(--bg-card-hover); }
+.day-tab.active {
+  background: var(--accent-bg-strong);
+  border-color: var(--accent);
+  color: var(--text);
+}
+.day-tab .day-num {
+  display: block;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  margin-bottom: 4px;
+}
+.day-tab .day-emoji { font-size: 18px; display: block; margin-bottom: 2px; }
+.day-tab .day-date { font-size: 10px; opacity: 0.7; font-family: "JetBrains Mono", monospace; }
+
+/* ============ View toggle ============ */
+.view-toggle {
+  display: flex;
+  gap: 4px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 4px;
+  margin-bottom: 20px;
+}
+.view-btn {
+  flex: 1;
+  background: transparent;
+  border: none;
+  color: var(--text-dim);
+  padding: 10px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 14px;
+  transition: all 0.2s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.view-btn.active {
+  background: var(--accent);
+  color: var(--bg);
+  font-weight: 700;
+}
+
+/* ============ Day header ============ */
+.day-header {
+  margin-bottom: 18px;
+  padding: 16px 18px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  position: relative;
+  overflow: hidden;
+}
+.day-header::before {
+  content: "";
+  position: absolute;
+  left: 0; top: 0; bottom: 0;
+  width: 3px;
+  background: var(--accent);
+}
+.day-label {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 10px;
+  letter-spacing: 0.2em;
+  color: var(--accent);
+  margin-bottom: 6px;
+}
+.day-title {
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.day-stats {
+  display: flex;
+  gap: 14px;
+  margin-top: 10px;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 11px;
+  color: var(--text-faint);
+}
+
+/* ============ Activity cards ============ */
+.timeline { position: relative; }
+.timeline::before {
+  content: "";
+  position: absolute;
+  left: 14px;
+  top: 24px;
+  bottom: 24px;
+  width: 1px;
+  background: linear-gradient(to bottom, var(--border), transparent);
+}
+.activity {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 16px 18px;
+  margin-bottom: 10px;
+  margin-left: 32px;
+  position: relative;
+  transition: all 0.2s;
+}
+.activity:hover { background: var(--bg-card-hover); border-color: var(--accent-light); }
+.activity::before {
+  content: "";
+  position: absolute;
+  left: -25px;
+  top: 22px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--bg);
+  border: 2px solid var(--accent);
+}
+.activity[data-cat="餐飲"]::before { border-color: var(--cat-food); }
+.activity[data-cat="購物"]::before { border-color: var(--cat-shop); }
+.activity[data-cat="觀光"]::before { border-color: var(--cat-sight); }
+.activity[data-cat="交通"]::before { border-color: var(--cat-transit); }
+.activity[data-cat="體驗"]::before { border-color: var(--cat-exp); }
+
+.act-row1 {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 6px;
+}
+.act-time {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--accent);
+  letter-spacing: 0.05em;
+}
+.act-cat {
+  font-size: 10px;
+  font-family: "JetBrains Mono", monospace;
+  letter-spacing: 0.1em;
+  padding: 3px 8px;
+  border-radius: 4px;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.act-cat[data-cat="餐飲"] { background: var(--cat-food-bg); color: var(--cat-food); }
+.act-cat[data-cat="購物"] { background: var(--cat-shop-bg); color: var(--cat-shop); }
+.act-cat[data-cat="觀光"] { background: var(--cat-sight-bg); color: var(--cat-sight); }
+.act-cat[data-cat="交通"] { background: var(--cat-transit-bg); color: var(--cat-transit); }
+.act-cat[data-cat="體驗"] { background: var(--cat-exp-bg); color: var(--cat-exp); }
+
+.act-name {
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  margin-bottom: 4px;
+  line-height: 1.3;
+}
+.act-desc {
+  font-size: 13px;
+  color: var(--text-dim);
+  line-height: 1.55;
+  margin-bottom: 10px;
+}
+.act-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 11px;
+}
+.meta-chip {
+  background: rgba(61, 41, 20, 0.05);
+  border: 1px solid var(--border);
+  padding: 4px 8px;
+  border-radius: 4px;
+  color: var(--text-dim);
+}
+.meta-chip.cost { color: var(--cat-sight); border-color: rgba(184, 115, 46, 0.3); }
+.meta-chip.book {
+  color: var(--accent);
+  border-color: var(--accent);
+  background: var(--accent-bg);
+}
+.act-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+.act-btn {
+  flex: 1;
+  background: rgba(61, 110, 140, 0.08);
+  border: 1px solid rgba(61, 110, 140, 0.3);
+  color: var(--cat-shop);
+  font-size: 12px;
+  font-family: inherit;
+  padding: 7px;
+  border-radius: 6px;
+  cursor: pointer;
+  text-decoration: none;
+  text-align: center;
+  transition: all 0.15s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+.act-btn:hover {
+  background: rgba(61, 110, 140, 0.15);
+  border-color: rgba(61, 110, 140, 0.5);
+}
+.act-btn.book-btn {
+  background: var(--accent-bg);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.act-btn.book-btn:hover { background: var(--accent-bg-strong); }
+
+/* ============ Transit segment ============ */
+.transit {
+  margin: 10px 0 10px 32px;
+  background: rgba(160, 75, 94, 0.04);
+  border-left: 2px solid var(--cat-transit);
+  border-radius: 0 8px 8px 0;
+  padding: 12px 14px;
+  font-size: 12px;
+  color: var(--text-dim);
+}
+.transit-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  flex-wrap: wrap;
+}
+.transit-route {
+  font-weight: 700;
+  color: var(--text);
+  font-size: 13px;
+}
+.transit-arrow {
+  color: var(--cat-transit);
+  font-family: "JetBrains Mono", monospace;
+}
+.transit-summary {
+  margin-left: auto;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 11px;
+  color: var(--cat-transit);
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.transit-summary .summary-item {
+  background: rgba(160, 75, 94, 0.08);
+  padding: 2px 6px;
+  border-radius: 3px;
+}
+.transit-segments {
+  list-style: none;
+  padding: 0;
+  margin: 6px 0 0;
+  border-left: 1px dashed var(--border);
+  margin-left: 6px;
+  padding-left: 14px;
+}
+.transit-seg {
+  padding: 4px 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  position: relative;
+}
+.transit-seg::before {
+  content: "";
+  position: absolute;
+  left: -17px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--bg);
+  border: 1.5px solid var(--cat-transit);
+}
+.transit-seg.walk::before { border-color: var(--text-faint); }
+.transit-seg.transfer::before { border-color: var(--cat-sight); background: var(--cat-sight); }
+.transit-seg-icon {
+  font-size: 13px;
+  width: 18px;
+  text-align: center;
+  flex-shrink: 0;
+}
+.transit-seg-line {
+  font-weight: 700;
+  color: var(--text);
+}
+.transit-seg-detail {
+  color: var(--text-faint);
+  font-family: "JetBrains Mono", monospace;
+  font-size: 11px;
+}
+.transit-seg-time {
+  margin-left: auto;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 11px;
+  color: var(--text-faint);
+  flex-shrink: 0;
+}
+.transit-note {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--border-soft);
+  font-size: 11px;
+  color: var(--text-faint);
+  font-style: italic;
+}
+.confidence-tag {
+  display: inline-block;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 9px;
+  padding: 1px 5px;
+  border-radius: 3px;
+  background: rgba(184, 115, 46, 0.15);
+  color: var(--cat-sight);
+  letter-spacing: 0.05em;
+  margin-left: 4px;
+  vertical-align: middle;
+}
+
+/* ============ Map view (Leaflet) ============ */
+.map-view { display: none; }
+.map-view.active { display: block; }
+.map-container {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 18px;
+  margin-bottom: 16px;
+}
+.leaflet-map {
+  width: 100%;
+  height: 440px;
+  border-radius: 10px;
+  background: var(--bg-card-hover);
+  /* 用淡淡的棕褐色濾鏡讓地圖配色更接近整體和紙風 */
+  filter: sepia(0.15) saturate(0.85);
+}
+
+/* 自訂編號圖釘 */
+.custom-marker {
+  background: var(--accent);
+  color: var(--bg);
+  width: 32px;
+  height: 32px;
+  border-radius: 50% 50% 50% 0;
+  transform: rotate(-45deg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid var(--bg);
+  box-shadow: 0 2px 6px rgba(61, 41, 20, 0.4);
+  position: relative;
+}
+.custom-marker-inner {
+  transform: rotate(45deg);
+  font-family: "JetBrains Mono", monospace;
+  font-size: 13px;
+  font-weight: 700;
+}
+/* 不同分類用不同顏色 */
+.custom-marker[data-cat="餐飲"] { background: var(--cat-food); }
+.custom-marker[data-cat="購物"] { background: var(--cat-shop); }
+.custom-marker[data-cat="觀光"] { background: var(--cat-sight); }
+.custom-marker[data-cat="交通"] { background: var(--cat-transit); }
+.custom-marker[data-cat="體驗"] { background: var(--cat-exp); }
+
+/* Leaflet popup 客製化 */
+.leaflet-popup-content-wrapper {
+  background: var(--bg-card);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: 0 4px 12px rgba(61, 41, 20, 0.15);
+}
+.leaflet-popup-content {
+  margin: 12px 14px;
+  font-family: "Shippori Mincho", "Noto Serif JP", serif;
+  line-height: 1.5;
+  min-width: 200px;
+}
+.leaflet-popup-tip {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+}
+.leaflet-container a.leaflet-popup-close-button {
+  color: var(--text-dim);
+  padding: 6px 8px 0 0;
+}
+.popup-time {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 11px;
+  color: var(--accent);
+  letter-spacing: 0.05em;
+  margin-bottom: 4px;
+}
+.popup-name {
+  font-size: 15px;
+  font-weight: 700;
+  margin-bottom: 6px;
+  color: var(--text);
+}
+.popup-meta {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 11px;
+  color: var(--text-dim);
+  margin-bottom: 10px;
+}
+.popup-link {
+  display: inline-block;
+  background: var(--accent);
+  color: var(--bg);
+  text-decoration: none;
+  padding: 6px 12px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-family: "Shippori Mincho", serif;
+  font-weight: 700;
+  transition: opacity 0.15s;
+}
+.popup-link:hover { opacity: 0.85; }
+
+.map-list { margin-top: 16px; }
+.map-list-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+  cursor: pointer;
+  transition: background 0.15s;
+  border-radius: 6px;
+  padding-left: 6px;
+}
+.map-list-item:hover { background: var(--bg-card-hover); }
+.map-list-item:last-child { border-bottom: none; }
+.map-num {
+  width: 26px; height: 26px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--bg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 12px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+.map-num[data-cat="餐飲"] { background: var(--cat-food); }
+.map-num[data-cat="購物"] { background: var(--cat-shop); }
+.map-num[data-cat="觀光"] { background: var(--cat-sight); }
+.map-num[data-cat="交通"] { background: var(--cat-transit); }
+.map-num[data-cat="體驗"] { background: var(--cat-exp); }
+.map-list-info { flex: 1; min-width: 0; }
+.map-list-name { font-size: 14px; font-weight: 700; margin-bottom: 2px; }
+.map-list-time {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 11px;
+  color: var(--text-faint);
+}
+.map-fullroute {
+  display: block;
+  margin-top: 14px;
+  padding: 12px;
+  text-align: center;
+  background: var(--accent);
+  color: var(--bg);
+  border-radius: 8px;
+  text-decoration: none;
+  font-weight: 700;
+  font-size: 14px;
+  transition: opacity 0.2s;
+}
+.map-fullroute:hover { opacity: 0.9; }
+
+/* 地圖圖例 */
+.map-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 10px;
+  color: var(--text-dim);
+}
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.legend-dot {
+  width: 10px; height: 10px;
+  border-radius: 50%;
+}
+.legend-dot[data-cat="餐飲"] { background: var(--cat-food); }
+.legend-dot[data-cat="購物"] { background: var(--cat-shop); }
+.legend-dot[data-cat="觀光"] { background: var(--cat-sight); }
+.legend-dot[data-cat="交通"] { background: var(--cat-transit); }
+.legend-dot[data-cat="體驗"] { background: var(--cat-exp); }
+
+/* ============ Booking list ============ */
+.booking-section {
+  margin-top: 32px;
+  padding: 20px;
+  background: linear-gradient(135deg, rgba(139, 90, 60, 0.08), rgba(184, 115, 46, 0.04));
+  border: 1px solid rgba(139, 90, 60, 0.25);
+  border-radius: 14px;
+}
+.booking-title {
+  font-size: 16px;
+  font-weight: 900;
+  margin-bottom: 4px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.booking-sub {
+  font-size: 12px;
+  color: var(--text-dim);
+  margin-bottom: 14px;
+  font-family: "JetBrains Mono", monospace;
+}
+.booking-item {
+  display: flex;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid rgba(61, 41, 20, 0.08);
+  align-items: flex-start;
+}
+.booking-item:last-child { border-bottom: none; }
+.booking-status {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 10px;
+  padding: 3px 6px;
+  border-radius: 3px;
+  background: rgba(184, 115, 46, 0.18);
+  color: var(--cat-sight);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.booking-text { font-size: 13px; line-height: 1.5; }
+.booking-text strong { display: block; margin-bottom: 2px; }
+.booking-text small { color: var(--text-faint); font-family: "JetBrains Mono", monospace; }
+
+/* ============ Footer note ============ */
+.footer-note {
+  margin-top: 28px;
+  padding: 16px 18px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  font-size: 12px;
+  color: var(--text-dim);
+  line-height: 1.7;
+}
+.footer-note strong { color: var(--text); display: block; margin-bottom: 6px; font-size: 13px; }
+
+/* ============ Animations ============ */
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.day-content { animation: fadeUp 0.3s ease; }
+
+/* ============ Responsive ============ */
+@media (max-width: 480px) {
+  .hero h1 { font-size: 30px; }
+  .hero-deco { font-size: 80px; }
+  .activity { padding: 14px; margin-left: 28px; }
+  .activity::before { left: -22px; }
+  .transit-summary { margin-left: 0; width: 100%; margin-top: 4px; }
+  .transit-seg-time { margin-left: auto; }
+  .leaflet-map { height: 360px; }
+}
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- Hero -->
+  <header class="hero">
+    <div class="hero-deco">東京</div>
+    <span class="hero-tag">TOKYO · 2026.07</span>
+    <h1>東京 <span class="accent">10</span> 日<br>夏の旅</h1>
+    <div class="hero-sub">07.15 — 07.24 · 9 nights · 4 ppl</div>
+    <div class="hero-meta">
+      <span><span class="dot"></span>押上區 guesthouse</span>
+      <span><span class="dot"></span>最近站・小村井</span>
+      <span><span class="dot"></span>預算 NT$18–25k/人</span>
+    </div>
+  </header>
+
+  <!-- 全域提醒 -->
+  <div class="notice-banner">
+    <span class="notice-banner-icon">⚠</span>
+    <span>所有交通時間為 <strong style="color:var(--text);">[推論]</strong> 估算，現場請以 Google Maps 即時查詢為準。點「導航」按鈕直接跳轉。</span>
+  </div>
+
+  <!-- Day Tabs -->
+  <nav class="day-tabs" id="dayTabs"></nav>
+
+  <!-- View Toggle -->
+  <div class="view-toggle">
+    <button class="view-btn active" data-view="list">📋 行程</button>
+    <button class="view-btn" data-view="map">🗺️ 地圖</button>
+  </div>
+
+  <!-- Day Content -->
+  <main id="dayContent"></main>
+
+  <!-- Booking Section -->
+  <section class="booking-section">
+    <div class="booking-title">⏰ 預約待辦</div>
+    <div class="booking-sub">PRIORITY · BOOK BEFORE DEPARTURE</div>
+    <div id="bookingList"></div>
+  </section>
+
+  <!-- Notes -->
+  <div class="footer-note">
+    <strong>備註</strong>
+    · 體力日警示：Day 5、7、8 連續高強度，注意水分與防曬<br>
+    · 7 月可能遇梅雨尾聲或颱風前緣，Day 7/8 戶外為主需備案<br>
+    · Day 10 押上站 8:30–9:00 是搶大型置物櫃黃金時間<br>
+    · 抵日當天買 Suica/Pasmo 卡，所有交通通用<br>
+    · 標 [推論] 的金額為估價，實際請以官網為準<br>
+    · 交通路線結構為 [推論]，含步行/轉乘時間，誤差約 ±5 分鐘<br>
+    · 地圖採用 OpenStreetMap + Leaflet，免費開源
+  </div>
+
+</div>
+
+<script>
+/**
+ * 交通段 segments 結構：
+ *   type: "walk" | "train" | "transfer"
+ *   walk:     { type, desc, time }
+ *   train:    { type, line, from, to, time, stops? }
+ *   transfer: { type, at, time }
+ *
+ * 所有 time 單位為「分鐘」（數字）
+ * 所有時間為 [推論]，根據對東京交通的一般知識估算
+ */
+const DAYS = [
+  {
+    n: 1, date: "7/15", weekday: "週三", emoji: "✈️",
+    title: "抵達日 · 押上夜餐",
+    activities: [
+      { time: "18:00", name: "成田國際空港 到着", cat: "交通", desc: "入境、領行李、買 Skyliner 票", stay: "1.5 小時" },
+      { transit: true, from: "成田機場", to: "押上",
+        segments: [
+          { type: "train", line: "京成 Access 特急", from: "成田機場第 2 航廈", to: "押上", time: 60 },
+        ],
+        totalTime: 60, walkTime: 0, transfers: 0, cost: 1310,
+        note: "直達車，行李大可選 Skyliner（更舒適但需到日暮里轉車）" },
+      { time: "21:00", name: "民宿 check-in", cat: "交通", desc: "抵達押上區，放行李", lat: 35.7100, lng: 139.8350 },
+      { transit: true, from: "押上", to: "小村井",
+        segments: [
+          { type: "walk", desc: "押上站至東武曳舟站", time: 8 },
+          { type: "train", line: "東武龜戶線", from: "曳舟", to: "小村井", time: 4, stops: 2 },
+        ],
+        totalTime: 15, walkTime: 8, transfers: 0, cost: 160 },
+      { time: "21:30", name: "龜戶餃子本店 / 押上居酒屋", cat: "餐飲", desc: "在地名物餃子，價格實惠", cost: "¥1,500/人", stay: "1 小時", search: "亀戸餃子本店", lat: 35.6976, lng: 139.8270 },
+    ]
+  },
+  {
+    n: 2, date: "7/16", weekday: "週四", emoji: "🌇",
+    title: "明治神宮 · 原宿 · Shibuya Sky",
+    activities: [
+      { transit: true, from: "小村井", to: "明治神宮前",
+        segments: [
+          { type: "train", line: "東武龜戶線", from: "小村井", to: "曳舟", time: 4 },
+          { type: "transfer", at: "曳舟（轉東武伊勢崎/半藏門直通）", time: 5 },
+          { type: "train", line: "東京 Metro 半藏門線", from: "曳舟", to: "表參道", time: 25 },
+          { type: "transfer", at: "表參道", time: 4 },
+          { type: "train", line: "東京 Metro 千代田線", from: "表參道", to: "明治神宮前", time: 2 },
+        ],
+        totalTime: 40, walkTime: 0, transfers: 2, cost: 320 },
+      { time: "09:30", name: "明治神宮", cat: "觀光", desc: "東京最具規模神社、清水參道、清正井", cost: "免費", stay: "1.5 小時", lat: 35.6764, lng: 139.6993, search: "明治神宮" },
+      { time: "11:00", name: "表參道", cat: "購物", desc: "精品街、表參道之丘建築", stay: "2 小時", lat: 35.6657, lng: 139.7129, search: "表参道" },
+      { time: "12:00", name: "表參道午餐", cat: "餐飲", cost: "¥1,500–2,500/人", lat: 35.6657, lng: 139.7129, search: "表参道 ランチ" },
+      { time: "13:30", name: "竹下通", cat: "購物", desc: "原宿少女文化、可麗餅、雜貨", cost: "¥500–1,500", stay: "1.5 小時", lat: 35.6716, lng: 139.7036, search: "竹下通り" },
+      { transit: true, from: "原宿", to: "澀谷",
+        segments: [
+          { type: "train", line: "JR 山手線", from: "原宿", to: "澀谷", time: 3, stops: 1 },
+        ],
+        totalTime: 3, walkTime: 0, transfers: 0, cost: 150 },
+      { time: "15:15", name: "澀谷十字路口・忠犬八公", cat: "觀光", cost: "免費", stay: "30 分", lat: 35.6595, lng: 139.7006, search: "渋谷スクランブル交差点" },
+      { time: "16:00", name: "宮下公園 MIYASHITA PARK", cat: "購物", desc: "屋頂公園、潮店", cost: "免費", stay: "1.5 小時", lat: 35.6612, lng: 139.7032, search: "MIYASHITA PARK" },
+      { time: "17:30", name: "澀谷晚餐", cat: "餐飲", cost: "¥2,000–3,000/人", lat: 35.6595, lng: 139.7006, search: "渋谷 ディナー" },
+      { time: "19:00", name: "Shibuya Sky 澀谷天空展望台", cat: "體驗", desc: "日落+夜景，建議日落前 30 分入場", cost: "¥3,000/人", stay: "1.5 小時", book: "https://www.shibuya-scramble-square.com/sky/", lat: 35.6585, lng: 139.7016, search: "Shibuya Sky" },
+      { transit: true, from: "澀谷", to: "押上",
+        segments: [
+          { type: "train", line: "東京 Metro 半藏門線", from: "澀谷", to: "押上", time: 30 },
+        ],
+        totalTime: 30, walkTime: 0, transfers: 0, cost: 250,
+        note: "半藏門線直達押上，回程最方便" },
+    ]
+  },
+  {
+    n: 3, date: "7/17", weekday: "週五", emoji: "🔭",
+    title: "多摩六都科學館 · 吉祥寺",
+    activities: [
+      { transit: true, from: "小村井", to: "花小金井",
+        segments: [
+          { type: "train", line: "東武龜戶線", from: "小村井", to: "曳舟", time: 4 },
+          { type: "transfer", at: "曳舟", time: 5 },
+          { type: "train", line: "東京 Metro 半藏門線", from: "曳舟", to: "九段下", time: 18 },
+          { type: "transfer", at: "九段下", time: 4 },
+          { type: "train", line: "東京 Metro 東西線", from: "九段下", to: "高田馬場", time: 12 },
+          { type: "transfer", at: "高田馬場", time: 6 },
+          { type: "train", line: "西武新宿線", from: "高田馬場", to: "花小金井", time: 25 },
+        ],
+        totalTime: 74, walkTime: 0, transfers: 3, cost: 620,
+        note: "轉乘 3 次較複雜，建議在 Google Maps 確認月台位置" },
+      { transit: true, from: "花小金井", to: "多摩六都",
+        segments: [
+          { type: "walk", desc: "至公車站", time: 3 },
+          { type: "train", line: "西武巴士 花 04 系統", from: "花小金井站", to: "多摩六都科學館", time: 8 },
+        ],
+        totalTime: 11, walkTime: 3, transfers: 0, cost: 220 },
+      { time: "11:00", name: "多摩六都科學館", cat: "體驗", desc: "世界最大級天象儀（金氏紀錄）、科學體驗區", cost: "¥1,400/人", stay: "3.5 小時", book: "https://www.tamarokuto.or.jp/", lat: 35.7398, lng: 139.5269, search: "多摩六都科学館" },
+      { time: "14:30", name: "館內或附近午餐", cat: "餐飲", cost: "¥1,500/人", lat: 35.7398, lng: 139.5269, search: "多摩六都科学館 周辺 ランチ" },
+      { transit: true, from: "多摩六都", to: "吉祥寺",
+        segments: [
+          { type: "train", line: "關東巴士", from: "多摩六都", to: "吉祥寺站", time: 40 },
+        ],
+        totalTime: 40, walkTime: 0, transfers: 0, cost: 440,
+        note: "巴士直達，省去多次轉乘" },
+      { time: "16:30", name: "吉祥寺商店街・口琴橫丁", cat: "購物", desc: "日本人氣居住地常勝軍", cost: "免費", stay: "1 小時", lat: 35.7027, lng: 139.5803, search: "吉祥寺ハモニカ横丁" },
+      { time: "17:30", name: "井之頭恩賜公園", cat: "觀光", desc: "池畔散步、傍晚最舒服", cost: "免費", stay: "1.5 小時", lat: 35.6996, lng: 139.5733, search: "井の頭恩賜公園" },
+      { time: "19:00", name: "吉祥寺晚餐", cat: "餐飲", desc: "拉麵/燒肉/居酒屋", cost: "¥2,000–3,000/人", lat: 35.7027, lng: 139.5803, search: "吉祥寺 ディナー" },
+      { transit: true, from: "吉祥寺", to: "押上",
+        segments: [
+          { type: "train", line: "京王井之頭線", from: "吉祥寺", to: "澀谷", time: 19 },
+          { type: "transfer", at: "澀谷", time: 6 },
+          { type: "train", line: "東京 Metro 半藏門線", from: "澀谷", to: "押上", time: 30 },
+        ],
+        totalTime: 55, walkTime: 0, transfers: 1, cost: 510 },
+    ]
+  },
+  {
+    n: 4, date: "7/18", weekday: "週六", emoji: "👮",
+    title: "龜有烏龍派出所聖地 · 下町",
+    activities: [
+      { transit: true, from: "小村井", to: "龜有",
+        segments: [
+          { type: "train", line: "東武龜戶線", from: "小村井", to: "曳舟", time: 4 },
+          { type: "transfer", at: "曳舟", time: 5 },
+          { type: "train", line: "東武伊勢崎線", from: "曳舟", to: "北千住", time: 12 },
+          { type: "transfer", at: "北千住", time: 5 },
+          { type: "train", line: "JR 常磐線各停", from: "北千住", to: "龜有", time: 8 },
+        ],
+        totalTime: 34, walkTime: 0, transfers: 2, cost: 470 },
+      { time: "10:30", name: "兩津勘吉銅像（北口）", cat: "觀光", cost: "免費", stay: "30 分", lat: 35.7644, lng: 139.8474, search: "亀有駅 両津勘吉" },
+      { time: "11:00", name: "こち亀記念館", cat: "觀光", desc: "2025/3 新開幕烏龍派出所紀念館", cost: "¥700/人", stay: "1.5 小時", search: "こち亀記念館 亀有", lat: 35.7644, lng: 139.8474 },
+      { time: "12:30", name: "龜有商店街午餐", cat: "餐飲", cost: "¥1,500/人", lat: 35.7644, lng: 139.8474, search: "亀有 商店街 ランチ" },
+      { time: "13:30", name: "龜有香取神社", cat: "觀光", desc: "兩津繪馬、足球小將翼聖地", cost: "免費", stay: "45 分", lat: 35.7639, lng: 139.8513, search: "亀有香取神社" },
+      { time: "14:30", name: "Ario 龜有 こち亀ゲームぱ～く", cat: "體驗", desc: "烏龍派出所主題遊樂場、商場", cost: "¥1,000–2,000/人", stay: "1.5 小時", search: "Ario 亀有", lat: 35.7670, lng: 139.8500 },
+      { transit: true, from: "龜有", to: "柴又",
+        segments: [
+          { type: "train", line: "JR 常磐線", from: "龜有", to: "金町", time: 3 },
+          { type: "walk", desc: "金町站至京成金町站", time: 4 },
+          { type: "train", line: "京成金町線", from: "京成金町", to: "柴又", time: 3 },
+        ],
+        totalTime: 10, walkTime: 4, transfers: 1, cost: 290 },
+      { time: "16:30", name: "柴又散步", cat: "觀光", desc: "寅次郎舞台、帝釋天、山本亭、矢切渡船", cost: "部分 ¥300–500", stay: "2.5 小時", lat: 35.7559, lng: 139.8770, search: "柴又帝釈天" },
+      { transit: true, from: "柴又", to: "押上",
+        segments: [
+          { type: "train", line: "京成金町線", from: "柴又", to: "京成高砂", time: 6 },
+          { type: "transfer", at: "京成高砂", time: 4 },
+          { type: "train", line: "京成押上線", from: "京成高砂", to: "押上", time: 14 },
+        ],
+        totalTime: 24, walkTime: 0, transfers: 1, cost: 260 },
+      { time: "19:00", name: "押上回民宿吃晚餐", cat: "餐飲", cost: "¥1,500–2,500/人", lat: 35.7100, lng: 139.8150, search: "押上 ディナー" },
+    ]
+  },
+  {
+    n: 5, date: "7/19", weekday: "週日", emoji: "🏮",
+    title: "淺草 · 東大 · 上野夏日祭",
+    activities: [
+      { transit: true, from: "小村井", to: "淺草",
+        segments: [
+          { type: "train", line: "東武龜戶線", from: "小村井", to: "曳舟", time: 4 },
+          { type: "transfer", at: "曳舟", time: 5 },
+          { type: "train", line: "東武伊勢崎線", from: "曳舟", to: "淺草", time: 5 },
+        ],
+        totalTime: 14, walkTime: 0, transfers: 1, cost: 200 },
+      { time: "09:30", name: "雷門・淺草寺・仲見世通", cat: "觀光", desc: "東京最古老寺廟、商店街", cost: "免費", stay: "1.5 小時", lat: 35.7148, lng: 139.7967, search: "浅草寺 雷門" },
+      { time: "11:00", name: "淺草神社", cat: "觀光", desc: "淺草寺旁、《烏龍派出所》紀念碑", cost: "免費", stay: "30 分", lat: 35.7156, lng: 139.7977, search: "浅草神社" },
+      { time: "11:30", name: "淺草午餐", cat: "餐飲", desc: "天婦羅/鰻魚飯老店", cost: "¥2,000–3,500/人", lat: 35.7118, lng: 139.7960, search: "浅草 ランチ" },
+      { transit: true, from: "淺草", to: "本鄉三丁目",
+        segments: [
+          { type: "train", line: "東京 Metro 銀座線", from: "淺草", to: "上野廣小路", time: 7 },
+          { type: "transfer", at: "上野廣小路 → 上野御徒町（站內步行）", time: 4 },
+          { type: "train", line: "都營大江戶線", from: "上野御徒町", to: "本鄉三丁目", time: 4 },
+        ],
+        totalTime: 15, walkTime: 0, transfers: 1, cost: 280 },
+      { time: "13:30", name: "東京大學本鄉校區", cat: "觀光", desc: "赤門、安田講堂、三四郎池", cost: "免費", stay: "2 小時", lat: 35.7126, lng: 139.7619, search: "東京大学 本郷キャンパス" },
+      { transit: true, from: "東大本鄉", to: "上野",
+        segments: [
+          { type: "walk", desc: "穿越校園南側經彌生門至上野公園", time: 15 },
+        ],
+        totalTime: 15, walkTime: 15, transfers: 0, cost: 0,
+        note: "約 1.2 公里，沿途有東大校園可逛" },
+      { time: "16:00", name: "上野公園・不忍池", cat: "觀光", desc: "蓮花池（7 月盛開）", cost: "免費", stay: "30 分", lat: 35.7140, lng: 139.7710, search: "不忍池" },
+      { time: "16:30", name: "阿美橫丁", cat: "購物", desc: "戰後黑市風格商店街", cost: "免費", stay: "1 小時", lat: 35.7100, lng: 139.7740, search: "アメ横" },
+      { time: "17:30", name: "阿美橫丁晚餐", cat: "餐飲", desc: "海鮮/燒鳥", cost: "¥2,000–3,000/人", lat: 35.7100, lng: 139.7740, search: "アメ横 ディナー" },
+      { time: "18:30", name: "上野夏日祭（不忍池畔）", cat: "體驗", desc: "縁日、和太鼓、風鈴回廊、和傘塔", cost: "攤販 ¥1,000–2,000", stay: "2.5 小時", lat: 35.7140, lng: 139.7710, search: "上野夏まつり 不忍池" },
+      { transit: true, from: "上野", to: "押上",
+        segments: [
+          { type: "train", line: "東京 Metro 銀座線", from: "上野", to: "淺草", time: 5 },
+          { type: "transfer", at: "淺草", time: 4 },
+          { type: "train", line: "都營淺草線", from: "淺草", to: "押上", time: 5 },
+        ],
+        totalTime: 14, walkTime: 0, transfers: 1, cost: 270 },
+    ]
+  },
+  {
+    n: 6, date: "7/20", weekday: "週一·海之日", emoji: "⚡",
+    title: "哈利波特影城 · 池袋",
+    activities: [
+      { transit: true, from: "小村井", to: "豐島園",
+        segments: [
+          { type: "train", line: "東武龜戶線", from: "小村井", to: "曳舟", time: 4 },
+          { type: "transfer", at: "曳舟", time: 5 },
+          { type: "train", line: "東京 Metro 半藏門線", from: "曳舟", to: "永田町", time: 23 },
+          { type: "transfer", at: "永田町 → 有樂町線（站內走路）", time: 5 },
+          { type: "train", line: "東京 Metro 有樂町線", from: "永田町", to: "小竹向原", time: 15 },
+          { type: "transfer", at: "小竹向原", time: 3 },
+          { type: "train", line: "西武有樂町線/池袋線直通", from: "小竹向原", to: "練馬", time: 5 },
+          { type: "transfer", at: "練馬", time: 3 },
+          { type: "train", line: "西武豐島線", from: "練馬", to: "豐島園", time: 2 },
+        ],
+        totalTime: 65, walkTime: 0, transfers: 3, cost: 690,
+        note: "路線複雜但全程地鐵直通，不用出站。建議搭副都心線方向會更直接，行前用 Google Maps 確認" },
+      { time: "10:30", name: "華納兄弟哈利波特影城東京", cat: "體驗", desc: "魔法部、9¾ 月台、霍格華茲大廳、活米村、奶油啤酒", cost: "¥6,500/人 [推論]", stay: "4 小時", book: "https://www.wbstudiotour.jp/", lat: 35.7456, lng: 139.6422, search: "Warner Bros Studio Tour Tokyo" },
+      { transit: true, from: "豐島園", to: "池袋",
+        segments: [
+          { type: "train", line: "西武豐島線/池袋線", from: "豐島園", to: "池袋", time: 17 },
+        ],
+        totalTime: 17, walkTime: 0, transfers: 0, cost: 180 },
+      { time: "15:30", name: "Sunshine City（水族館/Sky Circus 二選一）", cat: "觀光", cost: "¥1,200–2,800/人", stay: "1.5 小時", lat: 35.7295, lng: 139.7193, search: "サンシャインシティ" },
+      { time: "17:00", name: "BIC CAMERA 池袋本店", cat: "購物", desc: "電器旗艦店", stay: "1 小時", search: "ビックカメラ 池袋本店", lat: 35.7295, lng: 139.7110 },
+      { time: "18:30", name: "池袋拉麵晚餐", cat: "餐飲", desc: "無敵家 / 屯ちん", cost: "¥1,200–1,800/人", lat: 35.7295, lng: 139.7110, search: "池袋 ラーメン" },
+      { transit: true, from: "池袋", to: "押上",
+        segments: [
+          { type: "train", line: "東京 Metro 丸之內線", from: "池袋", to: "大手町", time: 15 },
+          { type: "transfer", at: "大手町", time: 5 },
+          { type: "train", line: "東京 Metro 半藏門線", from: "大手町", to: "押上", time: 18 },
+        ],
+        totalTime: 38, walkTime: 0, transfers: 1, cost: 280 },
+    ]
+  },
+  {
+    n: 7, date: "7/21", weekday: "週二", emoji: "⚡",
+    title: "PokéPark KANTO",
+    activities: [
+      { transit: true, from: "小村井", to: "京王讀賣樂園",
+        segments: [
+          { type: "train", line: "東武龜戶線", from: "小村井", to: "龜戶", time: 5 },
+          { type: "transfer", at: "龜戶", time: 4 },
+          { type: "train", line: "JR 總武線快速", from: "龜戶", to: "新宿", time: 22 },
+          { type: "transfer", at: "新宿", time: 8 },
+          { type: "train", line: "京王線特急", from: "新宿", to: "京王讀賣樂園", time: 26 },
+        ],
+        totalTime: 65, walkTime: 0, transfers: 2, cost: 730,
+        note: "新宿站轉乘距離較遠，預留 8 分鐘走路" },
+      { transit: true, from: "京王讀賣樂園", to: "讀賣樂園",
+        segments: [
+          { type: "walk", desc: "至 Sky Shuttle 纜車站", time: 2 },
+          { type: "train", line: "Sky Shuttle 纜車", from: "京王讀賣樂園", to: "讀賣樂園", time: 5 },
+        ],
+        totalTime: 7, walkTime: 2, transfers: 0, cost: 0,
+        note: "纜車費用通常含於園區門票" },
+      { time: "10:15", name: "PokéPark KANTO 入園", cat: "體驗", desc: "讀賣樂園內、Pokémon Forest（600+ 寶可夢）", cost: "¥7,900–9,400/人 [推論]", stay: "8 小時", book: "https://www.pokeparkkanto.jp/", lat: 35.6230, lng: 139.5198, search: "PokéPark KANTO よみうりランド" },
+      { time: "10:30", name: "Pokémon Forest", cat: "體驗", desc: "500 公尺森林步道", stay: "2 小時", lat: 35.6230, lng: 139.5198, search: "Pokémon Forest よみうりランド" },
+      { time: "12:30", name: "Sedge Town（沙坂鎮）", cat: "體驗", stay: "30 分", lat: 35.6230, lng: 139.5198, search: "PokéPark KANTO Sedge Town" },
+      { time: "13:00", name: "園內主題餐廳午餐", cat: "餐飲", cost: "¥2,000–3,000/人", lat: 35.6230, lng: 139.5198, search: "よみうりランド レストラン" },
+      { time: "14:30", name: "Sedge Gym Show 道館對戰秀", cat: "體驗", stay: "1 小時", lat: 35.6230, lng: 139.5198, search: "PokéPark KANTO Gym Show" },
+      { time: "15:30", name: "Pika Pika Paradise / Vee Vee Voyage", cat: "體驗", desc: "皮卡丘、伊布主題設施", stay: "1.5 小時", lat: 35.6230, lng: 139.5198, search: "PokéPark KANTO Pika Pika Paradise" },
+      { time: "17:00", name: "Pokémon Fan Store", cat: "購物", desc: "限定商品（需 App 整理券）", stay: "1 小時", lat: 35.6230, lng: 139.5198, search: "Pokémon Fan Store よみうりランド" },
+      { time: "18:30", name: "園區離場晚餐", cat: "餐飲", cost: "¥1,500/人", lat: 35.6230, lng: 139.5198, search: "よみうりランド 周辺 ディナー" },
+    ]
+  },
+  {
+    n: 8, date: "7/22", weekday: "週三", emoji: "🌊",
+    title: "鎌倉 · 江之島",
+    activities: [
+      { transit: true, from: "小村井", to: "鎌倉",
+        segments: [
+          { type: "train", line: "東武龜戶線", from: "小村井", to: "龜戶", time: 5 },
+          { type: "transfer", at: "龜戶", time: 4 },
+          { type: "train", line: "JR 總武線各停", from: "龜戶", to: "錦糸町", time: 3 },
+          { type: "transfer", at: "錦糸町（橫須賀線總武快速直通）", time: 5 },
+          { type: "train", line: "JR 橫須賀線", from: "錦糸町", to: "鎌倉", time: 60 },
+        ],
+        totalTime: 77, walkTime: 0, transfers: 2, cost: 1100,
+        note: "可直接買鎌倉/江之島周遊券較划算" },
+      { time: "09:30", name: "鶴岡八幡宮", cat: "觀光", desc: "鎌倉幕府象徵", cost: "免費", stay: "1.5 小時", lat: 35.3263, lng: 139.5563, search: "鶴岡八幡宮" },
+      { time: "11:00", name: "小町通り散步+午餐", cat: "餐飲", desc: "鎌倉主要觀光街", cost: "¥1,500–2,500/人", stay: "1.5 小時", search: "小町通り 鎌倉", lat: 35.3221, lng: 139.5543 },
+      { time: "12:45", name: "長谷寺", cat: "觀光", desc: "庭園、十一面觀音、見晴台", cost: "¥400/人", stay: "1 小時", lat: 35.3122, lng: 139.5325, search: "長谷寺 鎌倉" },
+      { time: "14:00", name: "鎌倉大佛（高德院）", cat: "觀光", desc: "戶外露天大佛", cost: "¥300/人", stay: "45 分", lat: 35.3169, lng: 139.5358, search: "高徳院 鎌倉大仏" },
+      { time: "15:00", name: "鎌倉高校前平交道", cat: "觀光", desc: "《灌籃高手》OP 場景", cost: "免費", stay: "30 分", lat: 35.3066, lng: 139.5012, search: "鎌倉高校前駅" },
+      { transit: true, from: "鎌倉高校前", to: "江之島",
+        segments: [
+          { type: "train", line: "江之島電鐵", from: "鎌倉高校前", to: "江之島", time: 10 },
+        ],
+        totalTime: 10, walkTime: 0, transfers: 0, cost: 200,
+        note: "江之電一日券 ¥800 划算" },
+      { time: "16:00", name: "江之島", cat: "觀光", desc: "青銅鳥居、邊津宮、奧津宮、岩屋洞窟", cost: "洞窟 ¥500", stay: "1.5 小時", lat: 35.2989, lng: 139.4798, search: "江の島" },
+      { time: "17:30", name: "江之島看夕陽", cat: "觀光", cost: "免費", stay: "1 小時", lat: 35.2989, lng: 139.4798, search: "江の島 夕日" },
+      { time: "18:30", name: "江之島晚餐", cat: "餐飲", desc: "生白魚丼/海鮮丼", cost: "¥2,500–3,500/人", lat: 35.2989, lng: 139.4798, search: "江の島 海鮮丼" },
+      { transit: true, from: "片瀨江之島", to: "押上",
+        segments: [
+          { type: "walk", desc: "江之島至片瀨江之島站", time: 8 },
+          { type: "train", line: "小田急江之島線/小田原線（特急浪漫號或快速急行）", from: "片瀨江之島", to: "新宿", time: 70 },
+          { type: "transfer", at: "新宿", time: 6 },
+          { type: "train", line: "東京 Metro 半藏門線（經都營新宿線接駁）", from: "新宿", to: "押上", time: 35 },
+        ],
+        totalTime: 119, walkTime: 8, transfers: 1, cost: 1100,
+        note: "如搭浪漫號需另加 ¥600 特急料金，可指定座位較舒適" },
+    ]
+  },
+  {
+    n: 9, date: "7/23", weekday: "週四", emoji: "🤖",
+    title: "台場鋼彈 · teamLab Planets",
+    activities: [
+      { transit: true, from: "小村井", to: "台場",
+        segments: [
+          { type: "train", line: "東武龜戶線", from: "小村井", to: "曳舟", time: 4 },
+          { type: "transfer", at: "曳舟", time: 5 },
+          { type: "train", line: "東武伊勢崎線/都營淺草線直通", from: "曳舟", to: "新橋", time: 25 },
+          { type: "transfer", at: "新橋", time: 6 },
+          { type: "train", line: "百合海鷗號", from: "新橋", to: "台場", time: 15 },
+        ],
+        totalTime: 55, walkTime: 0, transfers: 2, cost: 700,
+        note: "百合海鷗一日券 ¥820，今日可考慮買" },
+      { time: "10:15", name: "實物大獨角獸鋼彈像", cat: "觀光", desc: "DiverCity Tokyo Plaza、高 19.7m、定時變身", cost: "免費", stay: "1 小時", lat: 35.6259, lng: 139.7755, search: "ユニコーンガンダム立像 ダイバーシティ" },
+      { time: "11:30", name: "DiverCity 午餐", cat: "餐飲", cost: "¥1,500–2,500/人", lat: 35.6259, lng: 139.7755, search: "ダイバーシティ 東京 ランチ" },
+      { time: "13:00", name: "台場海濱公園・自由女神・彩虹大橋", cat: "觀光", cost: "免費", stay: "1 小時", lat: 35.6304, lng: 139.7733, search: "お台場海浜公園" },
+      { time: "14:00", name: "富士電視台球體展望台（可選）", cat: "觀光", cost: "¥700/人", stay: "1 小時", search: "フジテレビ 球体展望室", lat: 35.6276, lng: 139.7757 },
+      { transit: true, from: "台場", to: "新豐洲",
+        segments: [
+          { type: "train", line: "百合海鷗號", from: "台場", to: "新豐洲", time: 15, stops: 5 },
+        ],
+        totalTime: 15, walkTime: 0, transfers: 0, cost: 0,
+        note: "已含於一日券" },
+      { time: "16:00", name: "teamLab Planets TOKYO", cat: "體驗", desc: "脫鞋踏水互動藝術、無限結晶宇宙", cost: "¥3,800–4,800/人", stay: "2 小時", book: "https://www.teamlab.art/jp/e/planets/", lat: 35.6489, lng: 139.7900, search: "teamLab Planets TOKYO 豊洲" },
+      { time: "19:00", name: "豐洲晚餐", cat: "餐飲", desc: "豐洲市場附近海鮮 / LaLaport 豐洲", cost: "¥2,000–3,500/人", lat: 35.6543, lng: 139.7917, search: "豊洲 ディナー" },
+      { transit: true, from: "豐洲", to: "押上",
+        segments: [
+          { type: "train", line: "東京 Metro 有樂町線", from: "豐洲", to: "月島", time: 3 },
+          { type: "transfer", at: "月島", time: 5 },
+          { type: "train", line: "都營大江戶線", from: "月島", to: "清澄白河", time: 5 },
+          { type: "transfer", at: "清澄白河", time: 4 },
+          { type: "train", line: "東京 Metro 半藏門線", from: "清澄白河", to: "押上", time: 8 },
+        ],
+        totalTime: 25, walkTime: 0, transfers: 2, cost: 320 },
+    ]
+  },
+  {
+    n: 10, date: "7/24", weekday: "週五", emoji: "🛫",
+    title: "晴空塔 · 秋葉原 · 回家",
+    activities: [
+      { time: "09:00", name: "民宿退房・押上站寄行李", cat: "交通", desc: "投幣式置物櫃，大型 ¥700/天", cost: "¥700/櫃", lat: 35.7100, lng: 139.8131, search: "押上駅" },
+      { time: "09:30", name: "龜戶天神社", cat: "觀光", desc: "學問之神、藤棚（季節已過但庭園仍美）", cost: "免費", stay: "45 分", lat: 35.7000, lng: 139.8201, search: "亀戸天神社" },
+      { time: "10:30", name: "東京晴空塔商城", cat: "購物", desc: "東京ソラマチ、伴手禮集中採購、午餐", cost: "午餐 ¥1,500–2,500/人", stay: "3 小時", lat: 35.7101, lng: 139.8107, search: "東京スカイツリー ソラマチ" },
+      { transit: true, from: "押上", to: "秋葉原",
+        segments: [
+          { type: "train", line: "都營淺草線", from: "押上", to: "淺草橋", time: 8 },
+          { type: "transfer", at: "淺草橋", time: 4 },
+          { type: "train", line: "JR 總武線各停", from: "淺草橋", to: "秋葉原", time: 3 },
+        ],
+        totalTime: 15, walkTime: 0, transfers: 1, cost: 210 },
+      { time: "13:30", name: "秋葉原模型店巡禮", cat: "購物", desc: "Yodobashi-Akiba、Volks、駿河屋、MANDARAKE、GAMERS", cost: "預留 ¥5,000–15,000/人", stay: "2 小時", lat: 35.7022, lng: 139.7745, search: "秋葉原" },
+      { transit: true, from: "秋葉原", to: "押上",
+        segments: [
+          { type: "train", line: "JR 總武線各停", from: "秋葉原", to: "淺草橋", time: 3 },
+          { type: "transfer", at: "淺草橋", time: 4 },
+          { type: "train", line: "都營淺草線", from: "淺草橋", to: "押上", time: 8 },
+        ],
+        totalTime: 15, walkTime: 0, transfers: 1, cost: 210 },
+      { time: "16:00", name: "押上取行李", cat: "交通", lat: 35.7100, lng: 139.8131, search: "押上駅" },
+      { transit: true, from: "押上", to: "成田機場",
+        segments: [
+          { type: "train", line: "京成 Access 特急", from: "押上", to: "成田機場第 2 航廈", time: 60 },
+        ],
+        totalTime: 60, walkTime: 0, transfers: 0, cost: 1310,
+        note: "直達車，記得提前 20 分到月台" },
+      { time: "17:30", name: "成田機場 check-in", cat: "交通" },
+      { time: "19:35", name: "起飛 🛫", cat: "交通" },
+    ]
+  },
+];
+
+const BOOKINGS = [
+  { status: "最緊急", title: "PokéPark KANTO（7/21）", note: "抽選/搶票最緊急，立刻處理" },
+  { status: "待訂", title: "哈利波特影城（7/20）", note: "建議 10:30 場次，預約後不可改" },
+  { status: "待訂", title: "teamLab Planets（7/23）", note: "16:00 場次" },
+  { status: "待訂", title: "Shibuya Sky（7/16）", note: "19:00 日落場" },
+  { status: "待訂", title: "多摩六都科學館（7/17）", note: "天象儀場次表選 1 場" },
+];
+
+// ============ State ============
+let currentDay = 1;
+let currentView = "list";
+let leafletMap = null;     // 目前的 Leaflet 地圖 instance
+let leafletMarkers = [];   // 目前的圖釘陣列，用於 list 點擊時定位
+
+// ============ Day Tabs ============
+function buildDayTabs() {
+  const wrap = document.getElementById("dayTabs");
+  wrap.innerHTML = DAYS.map(d => `
+    <button class="day-tab ${d.n === currentDay ? "active" : ""}" data-day="${d.n}">
+      <span class="day-num">DAY ${d.n}</span>
+      <span class="day-emoji">${d.emoji}</span>
+      <span class="day-date">${d.date}</span>
+    </button>
+  `).join("");
+  wrap.querySelectorAll(".day-tab").forEach(btn => {
+    btn.addEventListener("click", () => {
+      currentDay = parseInt(btn.dataset.day);
+      buildDayTabs();
+      renderContent();
+    });
+  });
+}
+
+// ============ Render Main ============
+function renderContent() {
+  // 切換 day 時銷毀舊地圖避免 memory leak
+  destroyMap();
+
+  const day = DAYS.find(d => d.n === currentDay);
+  const content = document.getElementById("dayContent");
+  const stats = computeStats(day);
+
+  let html = `
+    <div class="day-content">
+      <div class="day-header">
+        <div class="day-label">DAY ${day.n} · ${day.date} · ${day.weekday}</div>
+        <div class="day-title">${day.title}</div>
+        <div class="day-stats">
+          <span>📍 ${stats.spots} 站點</span>
+          <span>💴 約 ¥${stats.cost.toLocaleString()}/人</span>
+          <span>🚇 交通 ${stats.transitCount} 段</span>
+        </div>
+      </div>
+  `;
+
+  if (currentView === "list") {
+    html += '<div class="timeline">';
+    day.activities.forEach(a => {
+      if (a.transit) html += renderTransit(a);
+      else html += renderActivity(a);
+    });
+    html += '</div>';
+  } else {
+    html += renderMapView(day);
+  }
+
+  html += '</div>';
+  content.innerHTML = html;
+
+  // 地圖必須在 DOM 插入後才初始化
+  if (currentView === "map") {
+    requestAnimationFrame(() => initLeafletMap(day));
+  }
+}
+
+function renderActivity(a) {
+  const searchQuery = encodeURIComponent(a.search || a.name);
+  const mapUrl = `https://www.google.com/maps/search/?api=1&query=${searchQuery}`;
+  return `
+    <div class="activity" data-cat="${a.cat}">
+      <div class="act-row1">
+        <span class="act-time">${a.time}</span>
+        <span class="act-cat" data-cat="${a.cat}">${a.cat}</span>
+      </div>
+      <div class="act-name">${a.name}</div>
+      ${a.desc ? `<div class="act-desc">${a.desc}</div>` : ""}
+      <div class="act-meta">
+        ${a.cost ? `<span class="meta-chip cost">💴 ${a.cost}</span>` : ""}
+        ${a.stay ? `<span class="meta-chip">⏱ ${a.stay}</span>` : ""}
+        ${a.book ? `<span class="meta-chip book">需預約</span>` : ""}
+      </div>
+      <div class="act-actions">
+        <a class="act-btn" href="${mapUrl}" target="_blank" rel="noopener">🗺️ 導航</a>
+        ${a.book ? `<a class="act-btn book-btn" href="${a.book}" target="_blank" rel="noopener">🎫 預約</a>` : ""}
+      </div>
+    </div>
+  `;
+}
+
+function renderTransit(t) {
+  const transferText = t.transfers === 0 ? "直達" : `轉乘 ${t.transfers} 次`;
+  const walkText = t.walkTime > 0 ? `🚶 ${t.walkTime} 分` : "";
+
+  let segsHtml = '';
+  if (t.segments && t.segments.length > 0) {
+    segsHtml = '<ul class="transit-segments">';
+    t.segments.forEach(s => {
+      if (s.type === "walk") {
+        segsHtml += `
+          <li class="transit-seg walk">
+            <span class="transit-seg-icon">🚶</span>
+            <span class="transit-seg-line">步行</span>
+            <span class="transit-seg-detail">${s.desc}</span>
+            <span class="transit-seg-time">${s.time} 分</span>
+          </li>`;
+      } else if (s.type === "train") {
+        const stopsText = s.stops ? ` · ${s.stops} 站` : "";
+        segsHtml += `
+          <li class="transit-seg train">
+            <span class="transit-seg-icon">🚆</span>
+            <span class="transit-seg-line">${s.line}</span>
+            <span class="transit-seg-detail">${s.from} → ${s.to}${stopsText}</span>
+            <span class="transit-seg-time">${s.time} 分</span>
+          </li>`;
+      } else if (s.type === "transfer") {
+        segsHtml += `
+          <li class="transit-seg transfer">
+            <span class="transit-seg-icon">🔄</span>
+            <span class="transit-seg-line">轉乘</span>
+            <span class="transit-seg-detail">於 ${s.at}</span>
+            <span class="transit-seg-time">${s.time} 分</span>
+          </li>`;
+      }
+    });
+    segsHtml += '</ul>';
+  }
+
+  return `
+    <div class="transit">
+      <div class="transit-header">
+        <span class="transit-route">${t.from}</span>
+        <span class="transit-arrow">→</span>
+        <span class="transit-route">${t.to}</span>
+        <span class="confidence-tag">推論</span>
+        <div class="transit-summary">
+          <span class="summary-item">⏱ ${t.totalTime} 分</span>
+          <span class="summary-item">${transferText}</span>
+          ${walkText ? `<span class="summary-item">${walkText}</span>` : ""}
+          <span class="summary-item">¥${t.cost}</span>
+        </div>
+      </div>
+      ${segsHtml}
+      ${t.note ? `<div class="transit-note">💡 ${t.note}</div>` : ""}
+    </div>
+  `;
+}
+
+// ============ Map view ============
+function renderMapView(day) {
+  const spots = day.activities.filter(a => !a.transit && a.lat && a.lng);
+  if (spots.length === 0) {
+    return `<div class="map-container"><p style="color:var(--text-dim);text-align:center;padding:40px;">此日無可顯示地圖的站點</p></div>`;
+  }
+
+  // 用「地點名稱+lat,lng」做 Google Maps 連結，比純座標更準
+  const origin = encodeURIComponent(spots[0].search || spots[0].name);
+  const dest = encodeURIComponent(spots[spots.length-1].search || spots[spots.length-1].name);
+  const waypoints = spots.slice(1, -1).map(s => encodeURIComponent(s.search || s.name)).join("|");
+  const dirUrl = `https://www.google.com/maps/dir/?api=1&origin=${origin}&destination=${dest}${waypoints ? `&waypoints=${waypoints}` : ""}&travelmode=transit`;
+
+  // 列表
+  const listHtml = spots.map((s, i) => `
+    <div class="map-list-item" data-idx="${i}">
+      <div class="map-num" data-cat="${s.cat}">${i + 1}</div>
+      <div class="map-list-info">
+        <div class="map-list-name">${s.name}</div>
+        <div class="map-list-time">${s.time}${s.stay ? ` · ${s.stay}` : ""}</div>
+      </div>
+    </div>
+  `).join("");
+
+  // 圖例：本日出現過的分類
+  const cats = [...new Set(spots.map(s => s.cat))];
+  const legendHtml = cats.map(c => `
+    <span class="legend-item"><span class="legend-dot" data-cat="${c}"></span>${c}</span>
+  `).join("");
+
+  return `
+    <div class="map-container">
+      <div id="leafletMap" class="leaflet-map"></div>
+      <div class="map-legend">${legendHtml}</div>
+      <div class="map-list">${listHtml}</div>
+      <a class="map-fullroute" href="${dirUrl}" target="_blank" rel="noopener">
+        🚀 在 Google Maps 開啟完整路線（含即時路況）
+      </a>
+    </div>
+  `;
+}
+
+function destroyMap() {
+  if (leafletMap) {
+    leafletMap.remove();
+    leafletMap = null;
+  }
+  leafletMarkers = [];
+}
+
+function initLeafletMap(day) {
+  const spots = day.activities.filter(a => !a.transit && a.lat && a.lng);
+  if (spots.length === 0) return;
+
+  const mapEl = document.getElementById("leafletMap");
+  if (!mapEl) return;
+
+  // 建立地圖
+  leafletMap = L.map(mapEl, {
+    zoomControl: true,
+    scrollWheelZoom: true,
+  });
+
+  // OpenStreetMap 底圖
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19,
+    attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+  }).addTo(leafletMap);
+
+  // 加圖釘
+  const bounds = [];
+  spots.forEach((s, i) => {
+    const icon = L.divIcon({
+      className: 'custom-marker-wrapper',
+      html: `<div class="custom-marker" data-cat="${s.cat}"><div class="custom-marker-inner">${i + 1}</div></div>`,
+      iconSize: [32, 32],
+      iconAnchor: [16, 32],
+      popupAnchor: [0, -32],
+    });
+
+    const marker = L.marker([s.lat, s.lng], { icon }).addTo(leafletMap);
+    const gmapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(s.search || s.name)}`;
+    const popupHtml = `
+      <div class="popup-time">${s.time} · ${s.cat}</div>
+      <div class="popup-name">${s.name}</div>
+      <div class="popup-meta">
+        ${s.stay ? `⏱ ${s.stay}` : ""}
+        ${s.cost ? ` · 💴 ${s.cost}` : ""}
+      </div>
+      <a href="${gmapsUrl}" target="_blank" rel="noopener" class="popup-link">在 Google Maps 開啟 →</a>
+    `;
+    marker.bindPopup(popupHtml, { closeButton: true, maxWidth: 260 });
+    leafletMarkers.push(marker);
+    bounds.push([s.lat, s.lng]);
+  });
+
+  // 動線連線
+  if (spots.length >= 2) {
+    L.polyline(bounds, {
+      color: '#8b5a3c',
+      weight: 2,
+      opacity: 0.55,
+      dashArray: '6, 6',
+    }).addTo(leafletMap);
+  }
+
+  // 自動縮放包含所有點
+  if (bounds.length === 1) {
+    leafletMap.setView(bounds[0], 14);
+  } else {
+    leafletMap.fitBounds(bounds, { padding: [40, 40], maxZoom: 14 });
+  }
+
+  // 列表點擊聯動：點清單項目就跳到對應圖釘並開 popup
+  document.querySelectorAll('.map-list-item').forEach(item => {
+    item.addEventListener('click', () => {
+      const idx = parseInt(item.dataset.idx);
+      const marker = leafletMarkers[idx];
+      if (marker) {
+        leafletMap.setView(marker.getLatLng(), 15, { animate: true });
+        marker.openPopup();
+        // 視覺回饋：捲動到地圖
+        document.getElementById('leafletMap').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+    });
+  });
+}
+
+function computeStats(day) {
+  let spots = 0, transitCount = 0, cost = 0;
+  day.activities.forEach(a => {
+    if (a.transit) {
+      transitCount++;
+      if (typeof a.cost === "number") cost += a.cost;
+    } else {
+      spots++;
+      const m = a.cost && typeof a.cost === "string" && a.cost.match(/¥([\d,]+)/);
+      if (m) cost += parseInt(m[1].replace(/,/g, ""));
+    }
+  });
+  return { spots, transitCount, cost };
+}
+
+function buildBookings() {
+  document.getElementById("bookingList").innerHTML = BOOKINGS.map(b => `
+    <div class="booking-item">
+      <span class="booking-status">${b.status}</span>
+      <div class="booking-text">
+        <strong>${b.title}</strong>
+        <small>${b.note}</small>
+      </div>
+    </div>
+  `).join("");
+}
+
+// View toggle
+document.querySelectorAll(".view-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".view-btn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    currentView = btn.dataset.view;
+    renderContent();
+  });
+});
+
+// Init
+buildDayTabs();
+renderContent();
+buildBookings();
+</script>
+</body>
+</html>
