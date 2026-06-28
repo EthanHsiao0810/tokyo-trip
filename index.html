@@ -3,1500 +3,960 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>東京 10 日 · Tokyo 2026</title>
+<title>東京十日 · 旅の地圖 · 2026.07</title>
+<meta property="og:title" content="東京十日 · 2026.07.15 → 07.24">
+<meta property="og:description" content="四人東京之行 · 點地圖上的朱印,進入那一日">
+<meta property="og:type" content="website">
+<meta property="og:image" content="og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@400;700;900&family=Shippori+Mincho:wght@500;700;900&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
-<!-- Leaflet CSS & JS -->
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
-  integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
-  crossorigin=""/>
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
-  integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
-  crossorigin=""></script>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;600;700;800&family=Zen+Kaku+Gothic+New:wght@400;500;700&family=Yuji+Syuku&family=Kaisei+Decol:wght@500;700&display=swap" rel="stylesheet">
 <style>
-:root {
-  /* 和紙米白 + 焦糖棕 palette */
-  --bg: #f5f0e6;
-  --bg-card: #ede4d3;
-  --bg-card-hover: #e4d8c1;
-  --border: #d4c5a8;
-  --border-soft: #e0d2b6;
-  --text: #3d2914;
-  --text-dim: #6b5640;
-  --text-faint: #9a8870;
-  --accent: #8b5a3c;
-  --accent-light: #a67149;
-  --accent-bg: rgba(139, 90, 60, 0.1);
-  --accent-bg-strong: rgba(139, 90, 60, 0.18);
+  :root{
+    --washi:#f4efe4;       /* 和紙米白底 */
+    --washi2:#ece4d3;      /* 次層 */
+    --washi3:#e5dcc6;      /* 卡片/陸地 */
+    --paper-edge:#dccfb2;
+    --sumi:#2b2622;        /* 墨色主字 */
+    --sumi2:#6b6356;       /* 次要墨 */
+    --faint:#9a917f;       /* 最淡字 */
+    --shu:#c0392b;         /* 朱紅 */
+    --shu-d:#9c2b20;
+    --gold:#a8843c;        /* 金茶(已訂) */
+    --matcha:#6f7a4f;      /* 抹茶綠(機會) */
+    --ai:#3f5b6e;          /* 藍鼠(水/交通) */
+    --sea:#dde4e0;         /* 海面 */
+    --line:#d8cfbb;
+    --mincho:"Shippori Mincho",serif;
+    --gothic:"Zen Kaku Gothic New",sans-serif;
+    --brush:"Yuji Syuku","Shippori Mincho",serif;  /* 毛筆題字感 */
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    background:var(--washi);color:var(--sumi);
+    font-family:var(--gothic);line-height:1.8;
+    -webkit-font-smoothing:antialiased;overflow-x:hidden;
+  }
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+  .mincho{font-family:var(--mincho)}
+  .tategaki{writing-mode:vertical-rl;text-orientation:upright}
 
-  /* 5 色分類 */
-  --cat-food: #5a7a3e;
-  --cat-shop: #3d6e8c;
-  --cat-sight: #b8732e;
-  --cat-transit: #a04b5e;
-  --cat-exp: #6e4a8c;
-  --cat-food-bg: rgba(90, 122, 62, 0.12);
-  --cat-shop-bg: rgba(61, 110, 140, 0.12);
-  --cat-sight-bg: rgba(184, 115, 46, 0.12);
-  --cat-transit-bg: rgba(160, 75, 94, 0.12);
-  --cat-exp-bg: rgba(110, 74, 140, 0.12);
-}
-* { box-sizing: border-box; margin: 0; padding: 0; }
-html, body {
-  background: var(--bg);
-  color: var(--text);
-  font-family: "Shippori Mincho", "Noto Serif JP", "Songti TC", "PMingLiU", serif;
-  -webkit-font-smoothing: antialiased;
-  min-height: 100vh;
-}
-body {
-  background-image:
-    radial-gradient(ellipse at top, rgba(139, 90, 60, 0.06) 0%, transparent 50%),
-    radial-gradient(ellipse at bottom, rgba(184, 115, 46, 0.04) 0%, transparent 50%);
-  background-color: var(--bg);
-}
-.container { max-width: 720px; margin: 0 auto; padding: 0 16px 80px; }
+  /* ============ 開場 Loading(和紙風) ============ */
+  #loadScreen{position:fixed;inset:0;z-index:3000;background:var(--washi);
+    display:flex;align-items:center;justify-content:center;transition:opacity .6s ease}
+  #loadScreen.done{opacity:0;pointer-events:none}
+  .load-inner{display:flex;flex-direction:column;align-items:center;gap:22px}
+  .load-seal{filter:drop-shadow(0 2px 6px rgba(43,38,34,.18))}
+  .load-seal .ls-box{fill:none;stroke:var(--shu);stroke-width:2.5;
+    stroke-dasharray:256;stroke-dashoffset:256;animation:lsDraw 1.0s ease forwards}
+  .load-seal .ls-k{font-family:var(--brush,"Shippori Mincho");font-size:38px;fill:var(--shu);
+    text-anchor:middle;dominant-baseline:central;opacity:0;animation:lsK .5s ease .75s forwards}
+  @keyframes lsDraw{to{stroke-dashoffset:0}}
+  @keyframes lsK{to{opacity:1}}
+  .load-dots{display:flex;gap:8px}
+  .load-dots i{width:7px;height:7px;border-radius:50%;background:var(--sumi2);opacity:.3;
+    animation:lsDot 1.1s ease-in-out infinite}
+  .load-dots i:nth-child(2){animation-delay:.18s}
+  .load-dots i:nth-child(3){animation-delay:.36s}
+  @keyframes lsDot{0%,100%{opacity:.25;transform:translateY(0)}40%{opacity:.85;transform:translateY(-5px)}}
 
-/* ============ Header ============ */
-.hero {
-  position: relative;
-  padding: 48px 0 32px;
-  border-bottom: 1px solid var(--border);
-  margin-bottom: 20px;
-}
-.hero-deco {
-  position: absolute;
-  top: 20px;
-  right: 10px;
-  font-family: "Shippori Mincho", serif;
-  font-size: 110px;
-  font-weight: 900;
-  color: rgba(139, 90, 60, 0.1);
-  letter-spacing: -0.05em;
-  line-height: 0.85;
-  pointer-events: none;
-  user-select: none;
-}
-.hero-tag {
-  display: inline-block;
-  font-family: "JetBrains Mono", monospace;
-  font-size: 11px;
-  letter-spacing: 0.2em;
-  color: var(--accent);
-  text-transform: uppercase;
-  margin-bottom: 12px;
-  padding: 4px 10px;
-  border: 1px solid var(--accent);
-  border-radius: 2px;
-}
-.hero h1 {
-  font-family: "Shippori Mincho", serif;
-  font-size: 38px;
-  font-weight: 900;
-  letter-spacing: -0.02em;
-  line-height: 1.1;
-  margin-bottom: 8px;
-}
-.hero h1 .accent { color: var(--accent); }
-.hero-sub {
-  font-family: "JetBrains Mono", monospace;
-  font-size: 13px;
-  color: var(--text-dim);
-  letter-spacing: 0.05em;
-}
-.hero-meta {
-  display: flex;
-  gap: 16px;
-  margin-top: 18px;
-  flex-wrap: wrap;
-  font-size: 12px;
-  font-family: "JetBrains Mono", monospace;
-  color: var(--text-faint);
-}
-.hero-meta span { display: flex; align-items: center; gap: 6px; }
-.hero-meta .dot {
-  width: 6px; height: 6px; border-radius: 50%;
-  background: var(--accent);
-}
+  /* ============ 封面標題 ============ */
+  .ttl-rise{opacity:0;transform:translateY(16px)}
+  .ttl-rise.go{animation:titleRise .9s cubic-bezier(.2,.8,.2,1) forwards}
+  @keyframes titleRise{to{opacity:1;transform:none}}
+  @keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+  /* 標題毛筆刷出:從左到右像橫掃落墨(JS 於展卷後加 .go 觸發) */
+  .home-head h1.brush{opacity:1;transform:none;
+    -webkit-mask:linear-gradient(90deg,#000 0,#000 100%) left/0% 100% no-repeat;
+    mask:linear-gradient(90deg,#000 0,#000 100%) left/0% 100% no-repeat}
+  .home-head h1.brush.go{animation:brushWrite 1.1s steps(40,end) forwards}
+  @keyframes brushWrite{to{-webkit-mask-size:115% 100%;mask-size:115% 100%}}
+  /* 轉場:潑墨漫滿 */
+  #inkWipe{position:fixed;inset:0;z-index:90;pointer-events:none;opacity:0;
+    display:flex;align-items:center;justify-content:center}
+  #inkWipe.run{pointer-events:all}
+  #inkWipe .blob{position:absolute;width:46px;height:46px;border-radius:48% 52% 55% 45%/50% 48% 52% 50%;
+    background:radial-gradient(circle at 45% 40%,#322c26 55%,#1a1612 100%);transform:scale(0);opacity:.96;
+    filter:url(#gooey)}
+  #inkWipe.run .blob{animation:inkEat .72s cubic-bezier(.45,0,.35,1) forwards}
+  @keyframes inkEat{0%{transform:scale(0) rotate(0);opacity:.6}30%{opacity:.98}100%{transform:scale(58) rotate(40deg);opacity:1}}
+  #inkWipe .drop{position:absolute;border-radius:50%;background:#241f1a;transform:scale(0);opacity:.9}
+  #inkWipe.run .drop{animation:dropFly .5s cubic-bezier(.3,.7,.4,1) forwards}
+  @keyframes dropFly{0%{transform:scale(0);opacity:.9}60%{opacity:.95}100%{transform:scale(1) translate(var(--dx),var(--dy));opacity:0}}
+  #inkWipe .ek{font-family:var(--brush);font-size:clamp(48px,11vw,92px);color:#f4efe4;
+    opacity:0;z-index:2;font-weight:400;letter-spacing:.1em;text-shadow:0 2px 30px rgba(0,0,0,.5)}
+  #inkWipe.run .ek{animation:ekShow .66s ease .3s both}
+  @keyframes ekShow{0%{opacity:0;transform:scale(.6) rotate(-6deg)}50%{opacity:1;transform:scale(1) rotate(0)}100%{opacity:0;transform:scale(1.18)}}
+  #inkWipe.fade{animation:wipeOut .55s ease forwards}
+  @keyframes wipeOut{to{opacity:0;transform:scale(1.04)}}
+  .datestrip{
+    display:flex;align-items:center;justify-content:center;gap:clamp(10px,3vw,22px);
+    font-family:var(--mincho);font-weight:700;margin-top:16px;
+  }
+  .datestrip .d1,.datestrip .d2{
+    font-size:clamp(26px,6vw,46px);letter-spacing:.04em;color:var(--sumi);
+    border-bottom:3px solid var(--shu);padding-bottom:2px;line-height:1;
+  }
+  .datestrip .arrow{font-size:clamp(20px,4vw,32px);color:var(--shu);opacity:.8}
 
-/* 全域提醒 banner */
-.notice-banner {
-  background: rgba(184, 115, 46, 0.08);
-  border: 1px solid rgba(184, 115, 46, 0.25);
-  border-radius: 10px;
-  padding: 10px 14px;
-  margin-bottom: 16px;
-  font-size: 12px;
-  color: var(--text-dim);
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  line-height: 1.5;
-}
-.notice-banner-icon { color: var(--cat-sight); flex-shrink: 0; }
+  /* ============ 首頁地圖層 ============ */
+  #home{max-width:1100px;margin:0 auto;padding:clamp(20px,4vw,40px) 18px 70px}
+  .home-head{text-align:center;margin-bottom:clamp(14px,3vw,26px)}
+  .home-brand{
+    font-family:var(--mincho);font-size:12px;letter-spacing:.5em;color:var(--shu);
+    border:1px solid var(--shu);display:inline-block;padding:5px 10px 5px 15px;border-radius:2px;margin-bottom:18px;
+  }
+  .home-head h1{
+    font-family:var(--mincho);font-weight:800;font-size:clamp(40px,9vw,80px);
+    line-height:1;letter-spacing:.04em;color:var(--sumi);
+  }
+  .home-head h1 .shu{color:var(--shu)}
+  .home-head .dt{font-family:var(--mincho);font-size:clamp(13px,2.4vw,17px);letter-spacing:.3em;color:var(--sumi2);margin-top:14px}
+  .home-thesis{
+    font-family:var(--mincho);font-size:clamp(14px,2.6vw,18px);color:var(--sumi);max-width:30em;
+    margin:18px auto 0;font-weight:500;line-height:1.7;
+  }
+  .home-thesis .u{background:linear-gradient(transparent 60%,rgba(192,57,43,.18) 60%);padding:0 2px}
+  .home-hint{font-size:12px;color:var(--faint);letter-spacing:.18em;margin-top:18px}
+  .home-hint span{color:var(--shu)}
 
-/* ============ Day tabs ============ */
-.day-tabs {
-  display: flex;
-  gap: 8px;
-  overflow-x: auto;
-  padding: 8px 0 14px;
-  margin-bottom: 16px;
-  scrollbar-width: none;
-  -webkit-overflow-scrolling: touch;
-  border-bottom: 1px solid var(--border);
-}
-.day-tabs::-webkit-scrollbar { display: none; }
-.day-tab {
-  flex-shrink: 0;
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 10px 14px;
-  min-width: 76px;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  text-align: center;
-  font-family: inherit;
-  color: var(--text-dim);
-}
-.day-tab:hover { background: var(--bg-card-hover); }
-.day-tab.active {
-  background: var(--accent-bg-strong);
-  border-color: var(--accent);
-  color: var(--text);
-}
-.day-tab .day-num {
-  display: block;
-  font-family: "JetBrains Mono", monospace;
-  font-size: 11px;
-  letter-spacing: 0.1em;
-  margin-bottom: 4px;
-}
-.day-tab .day-emoji { font-size: 18px; display: block; margin-bottom: 2px; }
-.day-tab .day-date { font-size: 10px; opacity: 0.7; font-family: "JetBrains Mono", monospace; }
+  /* 手繪地圖容器 */
+  .map-illust-wrap{
+    position:relative;width:100%;margin:0 auto;aspect-ratio:1000/720;
+    border:1px solid var(--paper-edge);border-radius:4px;overflow:hidden;
+    box-shadow:0 2px 0 var(--washi2),0 14px 40px -18px rgba(43,38,34,.4);
+    background:var(--washi);
+  }
+  .map-illust{display:block;width:100%;height:100%;position:absolute;inset:0}
+  /* 展卷開場:地圖從中央左右拉開(JS 於 loading 結束後加 .unroll 才觸發) */
+  .map-illust-wrap{clip-path:inset(0 50% 0 50%)}
+  .map-illust-wrap.unroll{animation:unroll 1.5s cubic-bezier(.22,.61,.36,1) forwards}
+  @keyframes unroll{to{clip-path:inset(0 0% 0 0%)}}
+  /* 卷軸兩端的木軸光影(展卷時掃過) */
+  .map-illust-wrap::after{
+    content:"";position:absolute;inset:0;pointer-events:none;z-index:5;
+    background:linear-gradient(90deg,transparent 48%,rgba(43,38,34,.12) 50%,transparent 52%);
+    opacity:0}
+  .map-illust-wrap.unroll::after{animation:rollSeam 1.5s ease forwards}
+  @keyframes rollSeam{0%{opacity:.7}100%{opacity:0}}
+  /* 墨線生長:輪廓/河川/山手線 stroke-dashoffset 動畫 */
+  .ink-draw{stroke-dasharray:var(--len);stroke-dashoffset:var(--len);animation:drawOn var(--dur,1.4s) ease forwards var(--delay,0s)}
+  @keyframes drawOn{to{stroke-dashoffset:0}}
+  .ink-fill{opacity:0;animation:fillIn 1s ease forwards var(--delay,0s)}
+  @keyframes fillIn{to{opacity:1}}
+  /* 印章落下墨漬擴散 */
+  .ink-spread{transform-box:fill-box;transform-origin:center;opacity:0}
+  .stamp.seal-drop .ink-spread{animation:inkSpread .8s ease-out forwards}
+  @keyframes inkSpread{0%{opacity:0;transform:scale(.2)}30%{opacity:.22}100%{opacity:0;transform:scale(1.9)}}
+  /* 未訂印章:蓋淡、邊虛、輕微呼吸。預設仍藏起(不洩漏),seal-drop 後才呼吸 */
+  .stamp.tentative .seal-box{stroke:#fff;stroke-dasharray:3 3;stroke-width:1.2;stroke-opacity:.7}
+  .stamp.tentative.seal-drop .stamp-inner{animation:sealStamp .5s cubic-bezier(.34,1.56,.64,1) both,breathe 2.6s ease-in-out .8s infinite}
+  @keyframes breathe{0%,100%{opacity:.55}50%{opacity:.82}}
 
-/* ============ View toggle ============ */
-.view-toggle {
-  display: flex;
-  gap: 4px;
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 4px;
-  margin-bottom: 20px;
-}
-.view-btn {
-  flex: 1;
-  background: transparent;
-  border: none;
-  color: var(--text-dim);
-  padding: 10px;
-  border-radius: 8px;
-  cursor: pointer;
-  font-family: inherit;
-  font-size: 14px;
-  transition: all 0.2s;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-}
-.view-btn.active {
-  background: var(--accent);
-  color: var(--bg);
-  font-weight: 700;
-}
+  /* 印章式區域標記 — 外層 g 只定位,動畫全在 .stamp-inner 避免 transform 衝突 */
+  .stamp{cursor:pointer}
+  .stamp-inner{transform-box:fill-box;transform-origin:center;transition:transform .3s cubic-bezier(.2,.8,.2,1)}
+  .stamp:hover .stamp-inner{transform:translateY(-5px) scale(1.12) rotate(-3deg)}
+  .stamp .seal-box{transition:filter .3s}
+  .stamp:hover .seal-box{filter:url(#sealRough) url(#paperLift) drop-shadow(0 4px 9px rgba(192,57,43,.32))}
+  /* 印章蓋下動畫(逐枚) — 預設藏起,seal-drop 觸發才蓋出 */
+  .stamp-inner{opacity:0}
+  .stamp.seal-drop .stamp-inner{animation:sealStamp .5s cubic-bezier(.34,1.56,.64,1) both}
+  @keyframes sealStamp{
+    0%{opacity:0;transform:scale(1.7) rotate(-12deg)}
+    60%{opacity:1;transform:scale(.92) rotate(2deg)}
+    100%{opacity:1;transform:scale(1) rotate(0)}
+  }
+  /* 地名暈開(墨水滲出) */
+  .stamp .s-name{opacity:0}
+  .stamp.name-bleed .s-name{animation:inkBleed .7s ease forwards}
+  @keyframes inkBleed{0%{opacity:0;filter:blur(3px)}100%{opacity:1;filter:blur(0)}}
+  @keyframes inkBleedBg{0%{opacity:0}100%{opacity:.94}}
+  .stamp .s-kanji{font-family:var(--brush);font-weight:400;fill:#f7f1e3;text-anchor:middle;dominant-baseline:central}
+  .stamp .s-name{font-family:var(--brush);font-weight:400;fill:var(--sumi);text-anchor:middle;font-size:13px;
+    paint-order:stroke;stroke:#f4efe4;stroke-width:3.2px;stroke-linejoin:round}
+  .stamp .seal-box{filter:url(#sealRough) url(#paperLift)}
+  .stamp .seal-bleed{filter:blur(1.4px)}
+  .stamp.book .seal-box{fill:var(--gold)}
+  .stamp.others .seal-box{fill:#b0a88f}
+  .stamp.plain .seal-box{fill:var(--shu)}
+  .stamp.hard .seal-box{fill:var(--ai)}
+  .leader{stroke:var(--sumi2);stroke-width:1;stroke-dasharray:2 4;opacity:.5;fill:none}
 
-/* ============ Day header ============ */
-.day-header {
-  margin-bottom: 18px;
-  padding: 16px 18px;
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  position: relative;
-  overflow: hidden;
-}
-.day-header::before {
-  content: "";
-  position: absolute;
-  left: 0; top: 0; bottom: 0;
-  width: 3px;
-  background: var(--accent);
-}
-.day-label {
-  font-family: "JetBrains Mono", monospace;
-  font-size: 10px;
-  letter-spacing: 0.2em;
-  color: var(--accent);
-  margin-bottom: 6px;
-}
-.day-title {
-  font-size: 18px;
-  font-weight: 700;
-  letter-spacing: -0.01em;
-}
-.day-stats {
-  display: flex;
-  gap: 14px;
-  margin-top: 10px;
-  font-family: "JetBrains Mono", monospace;
-  font-size: 11px;
-  color: var(--text-faint);
-}
+  /* ============ 詳細頁(放大地圖) ============ */
+  #detail{
+    position:fixed;inset:0;z-index:1500;background:var(--washi);
+    opacity:0;visibility:hidden;transition:opacity .5s ease,visibility .5s ease;
+    display:flex;flex-direction:column;
+  }
+  #detail.show{opacity:1;visibility:visible}
+  /* 詳細頁卷軸展開:墨幕散去後,地圖像卷軸由中央左右拉開 */
+  #dmap.unrolling{clip-path:inset(0 50% 0 50%);animation:dmapUnroll 1.0s cubic-bezier(.22,.61,.36,1) forwards}
+  @keyframes dmapUnroll{to{clip-path:inset(0 0% 0 0%)}}
+  #dmap .dmap-seam{position:absolute;inset:0;pointer-events:none;z-index:450;
+    background:linear-gradient(90deg,transparent 47%,rgba(120,90,50,.18) 50%,transparent 53%);opacity:0}
+  #dmap.unrolling .dmap-seam{animation:dmapSeam 1.0s ease forwards}
+  @keyframes dmapSeam{0%{opacity:.8}100%{opacity:0}}
+  /* Leaflet 底圖:V2 平衡 — 街道清楚,只罩極淡和紙暖調(不糊) */
+  #dmap .leaflet-tile-pane{filter:sepia(.10) saturate(1.0) brightness(1.0) contrast(1.02)}
+  .detail-bar{
+    display:flex;align-items:center;gap:14px;padding:14px 20px;
+    border-bottom:1px solid var(--paper-edge);background:var(--washi);
+    z-index:10;flex-wrap:wrap;
+  }
+  .back-btn{
+    font-family:var(--brush);font-size:14px;color:var(--sumi);background:none;border:1px solid var(--paper-edge);
+    padding:7px 14px;cursor:pointer;transition:.2s;letter-spacing:.06em;
+  }
+  .back-btn:hover{background:var(--washi3);border-color:var(--sumi2)}
+  .detail-bar .d-kanji{font-family:var(--brush);font-weight:400;font-size:24px;color:#f7f1e3;background:var(--shu);width:42px;height:42px;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 4px rgba(43,38,34,.25)}
+  .detail-bar .d-meta{display:flex;flex-direction:column;line-height:1.3}
+  .detail-bar .d-meta .dd{font-size:12px;color:var(--sumi2);letter-spacing:.1em}
+  .detail-bar .d-meta .tl{font-family:var(--brush);font-weight:400;font-size:19px;color:var(--sumi);letter-spacing:.03em}
+  .detail-bar .d-one{font-size:12.5px;color:var(--sumi2);margin-left:auto;max-width:26em;line-height:1.5}
+  .detail-body{flex:1;display:flex;min-height:0;position:relative}
+  #dmap{flex:1.4;min-width:0;background:#e8e2d4;transition:flex .45s ease}
+  .detail-side{
+    flex:1;max-width:420px;min-width:300px;overflow-y:auto;
+    border-left:1px solid var(--paper-edge);padding:8px 0 40px;background:var(--washi);
+    position:relative;transition:max-width .45s ease,min-width .45s ease,opacity .35s ease,transform .45s ease;
+  }
+  /* 收合側欄:看完整地圖 */
+  .detail-body.side-collapsed .detail-side{max-width:0;min-width:0;opacity:0;transform:translateX(30px);
+    border-left:none;overflow:hidden;padding:0}
+  .detail-body.side-collapsed #dmap{flex:1}
+  /* 側欄收合把手:帶文字＋箭頭,一眼看出可收可展。貼在地圖右緣 */
+  .side-toggle{position:absolute;top:50%;right:0;transform:translateY(-50%);z-index:600;
+    display:flex;align-items:center;gap:5px;
+    font-family:var(--brush,"Shippori Mincho");font-size:14px;color:#f7f1e3;background:var(--sumi);
+    border:none;cursor:pointer;padding:11px 9px 11px 11px;border-radius:6px 0 0 6px;
+    box-shadow:-2px 2px 9px rgba(43,38,34,.28);transition:background .2s,padding .2s;
+    writing-mode:vertical-rl;letter-spacing:.18em;line-height:1.1}
+  .side-toggle .arr{font-family:sans-serif;font-size:12px;letter-spacing:0}
+  .side-toggle:hover{background:var(--shu);padding-right:13px}
+  /* 收合後把手移到最右、改成「展開地圖」反向 */
+  .detail-body.side-collapsed .side-toggle{right:0}
+  /* 側欄角落大漢字浮水印(鈐印氛圍) */
+  .detail-side::before{content:attr(data-wm);position:absolute;right:-6px;bottom:10px;
+    font-family:var(--brush);font-size:160px;color:var(--sumi);opacity:.05;pointer-events:none;line-height:1;z-index:0}
+  /* 路線時間軸 */
+  .route-step{position:relative;padding:14px 22px 14px 60px;cursor:pointer;transition:background .2s;z-index:1}
+  .route-step:hover{background:rgba(192,57,43,.04)}
+  .route-step.on{background:rgba(192,57,43,.06)}
+  .route-step::before{
+    content:"";position:absolute;left:31px;top:0;bottom:0;width:1.5px;background:var(--paper-edge);
+  }
+  .route-step:first-child::before{top:22px}
+  .route-step:last-child::before{bottom:auto;height:22px}
+  .route-step .dot{
+    position:absolute;left:24px;top:18px;width:16px;height:16px;
+    background:var(--washi);border:1.5px solid var(--faint);z-index:2;transition:.3s;
+    display:flex;align-items:center;justify-content:center;font-size:9px;color:var(--sumi);font-weight:700;
+  }
+  .route-step.lit .dot{border-color:var(--shu);background:var(--shu);color:#f7f1e3;transform:scale(1.12)}
+  .route-step .tm{font-family:var(--brush);font-size:13px;color:var(--shu);letter-spacing:.04em}
+  .route-step .nm{font-family:var(--brush);font-size:16px;color:var(--sumi);margin-top:3px;letter-spacing:.02em}
+  .route-step .ds{font-size:12.5px;color:var(--sumi2);margin-top:4px;line-height:1.65}
+  .route-step .note{font-size:11.5px;line-height:1.6;margin-top:7px;padding:7px 10px;background:rgba(192,57,43,.07);border-left:2px solid var(--shu);color:var(--sumi)}
+  .route-step .note.info{background:rgba(63,91,110,.08);border-left-color:var(--ai)}
+  .route-step .nav-btn{
+    display:inline-block;margin-top:8px;font-size:11px;letter-spacing:.05em;color:var(--ai);
+    border:1px solid var(--ai);border-radius:3px;padding:3px 9px;text-decoration:none;transition:.2s;
+  }
+  .route-step .nav-btn:hover{background:var(--ai);color:#fff}
+  /* 交通段 */
+  .trans-seg{padding:9px 22px 9px 60px;position:relative}
+  .trans-seg::before{content:"";position:absolute;left:31px;top:0;bottom:0;width:2px;background:var(--line)}
+  .trans-line{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:11.5px;color:var(--ai)}
+  .trans-line .mode{font-family:var(--mincho);font-weight:600;color:var(--ai);background:rgba(63,91,110,.1);padding:1px 7px;border-radius:2px;font-size:11px}
+  .trans-line .stn{color:var(--sumi2)}
+  .trans-line .ar{color:var(--faint)}
 
-/* ============ Activity cards ============ */
-.timeline { position: relative; }
-.timeline::before {
-  content: "";
-  position: absolute;
-  left: 14px;
-  top: 24px;
-  bottom: 24px;
-  width: 1px;
-  background: linear-gradient(to bottom, var(--border), transparent);
-}
-.activity {
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  padding: 16px 18px;
-  margin-bottom: 10px;
-  margin-left: 32px;
-  position: relative;
-  transition: all 0.2s;
-}
-.activity:hover { background: var(--bg-card-hover); border-color: var(--accent-light); }
-.activity::before {
-  content: "";
-  position: absolute;
-  left: -25px;
-  top: 22px;
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  background: var(--bg);
-  border: 2px solid var(--accent);
-}
-.activity[data-cat="餐飲"]::before { border-color: var(--cat-food); }
-.activity[data-cat="購物"]::before { border-color: var(--cat-shop); }
-.activity[data-cat="觀光"]::before { border-color: var(--cat-sight); }
-.activity[data-cat="交通"]::before { border-color: var(--cat-transit); }
-.activity[data-cat="體驗"]::before { border-color: var(--cat-exp); }
+  .side-head{padding:18px 22px 6px}
+  .side-head .idx{font-family:var(--brush);font-size:11px;color:var(--shu);letter-spacing:.3em}
+  .side-head h3{font-family:var(--brush);font-size:18px;font-weight:400;margin-top:4px;letter-spacing:.06em}
 
-.act-row1 {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 6px;
-}
-.act-time {
-  font-family: "JetBrains Mono", monospace;
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--accent);
-  letter-spacing: 0.05em;
-}
-.act-cat {
-  font-size: 10px;
-  font-family: "JetBrains Mono", monospace;
-  letter-spacing: 0.1em;
-  padding: 3px 8px;
-  border-radius: 4px;
-  text-transform: uppercase;
-  white-space: nowrap;
-}
-.act-cat[data-cat="餐飲"] { background: var(--cat-food-bg); color: var(--cat-food); }
-.act-cat[data-cat="購物"] { background: var(--cat-shop-bg); color: var(--cat-shop); }
-.act-cat[data-cat="觀光"] { background: var(--cat-sight-bg); color: var(--cat-sight); }
-.act-cat[data-cat="交通"] { background: var(--cat-transit-bg); color: var(--cat-transit); }
-.act-cat[data-cat="體驗"] { background: var(--cat-exp-bg); color: var(--cat-exp); }
+  /* Leaflet popup 和紙化 */
+  .leaflet-popup-content-wrapper{background:var(--washi);border-radius:4px;box-shadow:0 6px 24px -8px rgba(43,38,34,.5);border:1px solid var(--paper-edge)}
+  .leaflet-popup-tip{background:var(--washi);border:1px solid var(--paper-edge)}
+  .leaflet-popup-content{margin:12px 15px;font-family:var(--gothic)}
+  .footprint svg{overflow:visible}
+  @keyframes fpIn{to{opacity:1}}
+  @keyframes glyphIn{from{opacity:0;transform:translateY(4px) scale(.85)}to{opacity:.9;transform:translateY(0) scale(1)}}
+  .ink-glyph svg{filter:drop-shadow(0 1px 1px rgba(43,38,34,.18))}
+  .area-label span{font-family:var(--brush,"Shippori Mincho");font-size:13px;color:#5a5247;
+    letter-spacing:.18em;white-space:nowrap;text-shadow:0 0 3px var(--washi),0 1px 2px var(--washi),0 0 6px var(--washi)}
+  @keyframes areaIn{to{opacity:.62}}
+  .pop-d{font-family:var(--mincho);font-size:11px;color:var(--shu);letter-spacing:.1em}
+  .pop-n{font-family:var(--mincho);font-size:16px;font-weight:700;color:var(--sumi);margin:3px 0 5px}
+  .pop-x{font-size:12px;color:var(--sumi2);line-height:1.6}
+  .pop-go{display:inline-block;margin-top:8px;font-size:11px;color:var(--ai);border:1px solid var(--ai);border-radius:3px;padding:3px 9px;text-decoration:none}
 
-.act-name {
-  font-size: 17px;
-  font-weight: 700;
-  letter-spacing: -0.01em;
-  margin-bottom: 4px;
-  line-height: 1.3;
-}
-.act-desc {
-  font-size: 13px;
-  color: var(--text-dim);
-  line-height: 1.55;
-  margin-bottom: 10px;
-}
-.act-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  font-family: "JetBrains Mono", monospace;
-  font-size: 11px;
-}
-.meta-chip {
-  background: rgba(61, 41, 20, 0.05);
-  border: 1px solid var(--border);
-  padding: 4px 8px;
-  border-radius: 4px;
-  color: var(--text-dim);
-}
-.meta-chip.cost { color: var(--cat-sight); border-color: rgba(184, 115, 46, 0.3); }
-.meta-chip.book {
-  color: var(--accent);
-  border-color: var(--accent);
-  background: var(--accent-bg);
-}
-.act-actions {
-  display: flex;
-  gap: 8px;
-  margin-top: 10px;
-}
-.act-btn {
-  flex: 1;
-  background: rgba(61, 110, 140, 0.08);
-  border: 1px solid rgba(61, 110, 140, 0.3);
-  color: var(--cat-shop);
-  font-size: 12px;
-  font-family: inherit;
-  padding: 7px;
-  border-radius: 6px;
-  cursor: pointer;
-  text-decoration: none;
-  text-align: center;
-  transition: all 0.15s;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-}
-.act-btn:hover {
-  background: rgba(61, 110, 140, 0.15);
-  border-color: rgba(61, 110, 140, 0.5);
-}
-.act-btn.book-btn {
-  background: var(--accent-bg);
-  border-color: var(--accent);
-  color: var(--accent);
-}
-.act-btn.book-btn:hover { background: var(--accent-bg-strong); }
+  footer{text-align:center;padding:30px 20px 50px;border-top:1px solid var(--line);margin-top:10px}
+  .closer{font-family:var(--mincho);font-size:clamp(14px,2.6vw,18px);color:var(--sumi);line-height:1.9;letter-spacing:.04em}
+  .closer .shu{color:var(--shu)}
+  .fine{font-size:11px;color:var(--faint);margin-top:16px;line-height:1.7;max-width:40em;margin-left:auto;margin-right:auto}
 
-/* ============ Transit segment ============ */
-.transit {
-  margin: 10px 0 10px 32px;
-  background: rgba(160, 75, 94, 0.04);
-  border-left: 2px solid var(--cat-transit);
-  border-radius: 0 8px 8px 0;
-  padding: 12px 14px;
-  font-size: 12px;
-  color: var(--text-dim);
-}
-.transit-header {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 8px;
-  flex-wrap: wrap;
-}
-.transit-route {
-  font-weight: 700;
-  color: var(--text);
-  font-size: 13px;
-}
-.transit-arrow {
-  color: var(--cat-transit);
-  font-family: "JetBrains Mono", monospace;
-}
-.transit-summary {
-  margin-left: auto;
-  font-family: "JetBrains Mono", monospace;
-  font-size: 11px;
-  color: var(--cat-transit);
-  display: flex;
-  gap: 8px;
-  align-items: center;
-}
-.transit-summary .summary-item {
-  background: rgba(160, 75, 94, 0.08);
-  padding: 2px 6px;
-  border-radius: 3px;
-}
-.transit-segments {
-  list-style: none;
-  padding: 0;
-  margin: 6px 0 0;
-  border-left: 1px dashed var(--border);
-  margin-left: 6px;
-  padding-left: 14px;
-}
-.transit-seg {
-  padding: 4px 0;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 12px;
-  position: relative;
-}
-.transit-seg::before {
-  content: "";
-  position: absolute;
-  left: -17px;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--bg);
-  border: 1.5px solid var(--cat-transit);
-}
-.transit-seg.walk::before { border-color: var(--text-faint); }
-.transit-seg.transfer::before { border-color: var(--cat-sight); background: var(--cat-sight); }
-.transit-seg-icon {
-  font-size: 13px;
-  width: 18px;
-  text-align: center;
-  flex-shrink: 0;
-}
-.transit-seg-line {
-  font-weight: 700;
-  color: var(--text);
-}
-.transit-seg-detail {
-  color: var(--text-faint);
-  font-family: "JetBrains Mono", monospace;
-  font-size: 11px;
-}
-.transit-seg-time {
-  margin-left: auto;
-  font-family: "JetBrains Mono", monospace;
-  font-size: 11px;
-  color: var(--text-faint);
-  flex-shrink: 0;
-}
-.transit-note {
-  margin-top: 8px;
-  padding-top: 8px;
-  border-top: 1px dashed var(--border-soft);
-  font-size: 11px;
-  color: var(--text-faint);
-  font-style: italic;
-}
-.confidence-tag {
-  display: inline-block;
-  font-family: "JetBrains Mono", monospace;
-  font-size: 9px;
-  padding: 1px 5px;
-  border-radius: 3px;
-  background: rgba(184, 115, 46, 0.15);
-  color: var(--cat-sight);
-  letter-spacing: 0.05em;
-  margin-left: 4px;
-  vertical-align: middle;
-}
-
-/* ============ Map view (Leaflet) ============ */
-.map-view { display: none; }
-.map-view.active { display: block; }
-.map-container {
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  padding: 18px;
-  margin-bottom: 16px;
-}
-.leaflet-map {
-  width: 100%;
-  height: 440px;
-  border-radius: 10px;
-  background: var(--bg-card-hover);
-  /* 用淡淡的棕褐色濾鏡讓地圖配色更接近整體和紙風 */
-  filter: sepia(0.15) saturate(0.85);
-}
-
-/* 自訂編號圖釘 */
-.custom-marker {
-  background: var(--accent);
-  color: var(--bg);
-  width: 32px;
-  height: 32px;
-  border-radius: 50% 50% 50% 0;
-  transform: rotate(-45deg);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: 2px solid var(--bg);
-  box-shadow: 0 2px 6px rgba(61, 41, 20, 0.4);
-  position: relative;
-}
-.custom-marker-inner {
-  transform: rotate(45deg);
-  font-family: "JetBrains Mono", monospace;
-  font-size: 13px;
-  font-weight: 700;
-}
-/* 不同分類用不同顏色 */
-.custom-marker[data-cat="餐飲"] { background: var(--cat-food); }
-.custom-marker[data-cat="購物"] { background: var(--cat-shop); }
-.custom-marker[data-cat="觀光"] { background: var(--cat-sight); }
-.custom-marker[data-cat="交通"] { background: var(--cat-transit); }
-.custom-marker[data-cat="體驗"] { background: var(--cat-exp); }
-
-/* Leaflet popup 客製化 */
-.leaflet-popup-content-wrapper {
-  background: var(--bg-card);
-  color: var(--text);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  box-shadow: 0 4px 12px rgba(61, 41, 20, 0.15);
-}
-.leaflet-popup-content {
-  margin: 12px 14px;
-  font-family: "Shippori Mincho", "Noto Serif JP", serif;
-  line-height: 1.5;
-  min-width: 200px;
-}
-.leaflet-popup-tip {
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-}
-.leaflet-container a.leaflet-popup-close-button {
-  color: var(--text-dim);
-  padding: 6px 8px 0 0;
-}
-.popup-time {
-  font-family: "JetBrains Mono", monospace;
-  font-size: 11px;
-  color: var(--accent);
-  letter-spacing: 0.05em;
-  margin-bottom: 4px;
-}
-.popup-name {
-  font-size: 15px;
-  font-weight: 700;
-  margin-bottom: 6px;
-  color: var(--text);
-}
-.popup-meta {
-  font-family: "JetBrains Mono", monospace;
-  font-size: 11px;
-  color: var(--text-dim);
-  margin-bottom: 10px;
-}
-.popup-link {
-  display: inline-block;
-  background: var(--accent);
-  color: var(--bg);
-  text-decoration: none;
-  padding: 6px 12px;
-  border-radius: 6px;
-  font-size: 12px;
-  font-family: "Shippori Mincho", serif;
-  font-weight: 700;
-  transition: opacity 0.15s;
-}
-.popup-link:hover { opacity: 0.85; }
-
-.map-list { margin-top: 16px; }
-.map-list-item {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 0;
-  border-bottom: 1px solid var(--border);
-  cursor: pointer;
-  transition: background 0.15s;
-  border-radius: 6px;
-  padding-left: 6px;
-}
-.map-list-item:hover { background: var(--bg-card-hover); }
-.map-list-item:last-child { border-bottom: none; }
-.map-num {
-  width: 26px; height: 26px;
-  border-radius: 50%;
-  background: var(--accent);
-  color: var(--bg);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-family: "JetBrains Mono", monospace;
-  font-size: 12px;
-  font-weight: 700;
-  flex-shrink: 0;
-}
-.map-num[data-cat="餐飲"] { background: var(--cat-food); }
-.map-num[data-cat="購物"] { background: var(--cat-shop); }
-.map-num[data-cat="觀光"] { background: var(--cat-sight); }
-.map-num[data-cat="交通"] { background: var(--cat-transit); }
-.map-num[data-cat="體驗"] { background: var(--cat-exp); }
-.map-list-info { flex: 1; min-width: 0; }
-.map-list-name { font-size: 14px; font-weight: 700; margin-bottom: 2px; }
-.map-list-time {
-  font-family: "JetBrains Mono", monospace;
-  font-size: 11px;
-  color: var(--text-faint);
-}
-.map-fullroute {
-  display: block;
-  margin-top: 14px;
-  padding: 12px;
-  text-align: center;
-  background: var(--accent);
-  color: var(--bg);
-  border-radius: 8px;
-  text-decoration: none;
-  font-weight: 700;
-  font-size: 14px;
-  transition: opacity 0.2s;
-}
-.map-fullroute:hover { opacity: 0.9; }
-
-/* 地圖圖例 */
-.map-legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 12px;
-  font-family: "JetBrains Mono", monospace;
-  font-size: 10px;
-  color: var(--text-dim);
-}
-.legend-item {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-.legend-dot {
-  width: 10px; height: 10px;
-  border-radius: 50%;
-}
-.legend-dot[data-cat="餐飲"] { background: var(--cat-food); }
-.legend-dot[data-cat="購物"] { background: var(--cat-shop); }
-.legend-dot[data-cat="觀光"] { background: var(--cat-sight); }
-.legend-dot[data-cat="交通"] { background: var(--cat-transit); }
-.legend-dot[data-cat="體驗"] { background: var(--cat-exp); }
-
-/* ============ Booking list ============ */
-.booking-section {
-  margin-top: 32px;
-  padding: 20px;
-  background: linear-gradient(135deg, rgba(139, 90, 60, 0.08), rgba(184, 115, 46, 0.04));
-  border: 1px solid rgba(139, 90, 60, 0.25);
-  border-radius: 14px;
-}
-.booking-title {
-  font-size: 16px;
-  font-weight: 900;
-  margin-bottom: 4px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.booking-sub {
-  font-size: 12px;
-  color: var(--text-dim);
-  margin-bottom: 14px;
-  font-family: "JetBrains Mono", monospace;
-}
-.booking-item {
-  display: flex;
-  gap: 10px;
-  padding: 10px 0;
-  border-bottom: 1px solid rgba(61, 41, 20, 0.08);
-  align-items: flex-start;
-}
-.booking-item:last-child { border-bottom: none; }
-.booking-status {
-  font-family: "JetBrains Mono", monospace;
-  font-size: 10px;
-  padding: 3px 6px;
-  border-radius: 3px;
-  background: rgba(184, 115, 46, 0.18);
-  color: var(--cat-sight);
-  white-space: nowrap;
-  flex-shrink: 0;
-}
-.booking-text { font-size: 13px; line-height: 1.5; }
-.booking-text strong { display: block; margin-bottom: 2px; }
-.booking-text small { color: var(--text-faint); font-family: "JetBrains Mono", monospace; }
-
-/* ============ Footer note ============ */
-.footer-note {
-  margin-top: 28px;
-  padding: 16px 18px;
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  font-size: 12px;
-  color: var(--text-dim);
-  line-height: 1.7;
-}
-.footer-note strong { color: var(--text); display: block; margin-bottom: 6px; font-size: 13px; }
-
-/* ============ Animations ============ */
-@keyframes fadeUp {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-.day-content { animation: fadeUp 0.3s ease; }
-
-/* ============ Responsive ============ */
-@media (max-width: 480px) {
-  .hero h1 { font-size: 30px; }
-  .hero-deco { font-size: 80px; }
-  .activity { padding: 14px; margin-left: 28px; }
-  .activity::before { left: -22px; }
-  .transit-summary { margin-left: 0; width: 100%; margin-top: 4px; }
-  .transit-seg-time { margin-left: auto; }
-  .leaflet-map { height: 360px; }
-}
+  /* 響應式:手機改上下分割 */
+  @media (max-width:760px){
+    .detail-body{flex-direction:column}
+    #dmap{flex:none;height:46vh;min-height:280px;transition:height .4s ease}
+    .detail-side{max-width:none;min-width:0;border-left:none;border-top:1px solid var(--paper-edge);flex:1}
+    .detail-bar .d-one{display:none}
+    /* 收合:側欄收到底,地圖吃滿高度 */
+    .detail-body.side-collapsed #dmap{height:calc(100vh - 64px)}
+    .detail-body.side-collapsed .detail-side{flex:0;max-height:0;min-height:0;opacity:0;
+      transform:translateY(20px);border-top:none;padding:0}
+    /* 手把改貼在地圖底緣中央,橫向 */
+    .side-toggle{top:auto;bottom:0;right:50%;transform:translateX(50%);
+      writing-mode:horizontal-tb;border-radius:8px 8px 0 0;padding:7px 16px}
+    .detail-body.side-collapsed .side-toggle{bottom:0;right:50%}
+  }
 </style>
 </head>
 <body>
-<div class="container">
 
-  <!-- Hero -->
-  <header class="hero">
-    <div class="hero-deco">東京</div>
-    <span class="hero-tag">TOKYO · 2026.07</span>
-    <h1>東京 <span class="accent">10</span> 日<br>夏の旅</h1>
-    <div class="hero-sub">07.15 — 07.24 · 9 nights · 4 ppl</div>
-    <div class="hero-meta">
-      <span><span class="dot"></span>押上區 guesthouse</span>
-      <span><span class="dot"></span>最近站・小村井</span>
-      <span><span class="dot"></span>預算 NT$18–25k/人</span>
-    </div>
-  </header>
-
-  <!-- 全域提醒 -->
-  <div class="notice-banner">
-    <span class="notice-banner-icon">⚠</span>
-    <span>所有交通時間為 <strong style="color:var(--text);">[推論]</strong> 估算，現場請以 Google Maps 即時查詢為準。點「導航」按鈕直接跳轉。</span>
+<!-- ========== 開場 Loading(和紙風) ========== -->
+<div id="loadScreen">
+  <div class="load-inner">
+    <svg class="load-seal" viewBox="0 0 80 80" width="80" height="80">
+      <rect class="ls-box" x="8" y="8" width="64" height="64" rx="3"/>
+      <text class="ls-k" x="40" y="40">旅</text>
+    </svg>
+    <div class="load-dots"><i></i><i></i><i></i></div>
   </div>
-
-  <!-- Day Tabs -->
-  <nav class="day-tabs" id="dayTabs"></nav>
-
-  <!-- View Toggle -->
-  <div class="view-toggle">
-    <button class="view-btn active" data-view="list">📋 行程</button>
-    <button class="view-btn" data-view="map">🗺️ 地圖</button>
-  </div>
-
-  <!-- Day Content -->
-  <main id="dayContent"></main>
-
-  <!-- Booking Section -->
-  <section class="booking-section">
-    <div class="booking-title">⏰ 預約待辦</div>
-    <div class="booking-sub">PRIORITY · BOOK BEFORE DEPARTURE</div>
-    <div id="bookingList"></div>
-  </section>
-
-  <!-- Notes -->
-  <div class="footer-note">
-    <strong>備註</strong>
-    · 體力日警示：Day 5、7、8 連續高強度，注意水分與防曬<br>
-    · 7 月可能遇梅雨尾聲或颱風前緣，Day 7/8 戶外為主需備案<br>
-    · Day 10 押上站 8:30–9:00 是搶大型置物櫃黃金時間<br>
-    · 抵日當天買 Suica/Pasmo 卡，所有交通通用<br>
-    · 標 [推論] 的金額為估價，實際請以官網為準<br>
-    · 交通路線結構為 [推論]，含步行/轉乘時間，誤差約 ±5 分鐘<br>
-    · 地圖採用 OpenStreetMap + Leaflet，免費開源
-  </div>
-
 </div>
 
+<!-- ========== 首頁 ========== -->
+<div id="home">
+  <div class="home-head">
+    <h1 class="brush">東京<span class="shu">十日</span></h1>
+    <div class="dt ttl-rise">壹零貳陸 · 染井七月</div>
+    <div class="datestrip ttl-rise"><span class="d1">7.15</span><span class="arrow">→</span><span class="d2">7.24</span></div>
+    <div class="home-hint ttl-rise">點地圖上的<span>朱印</span>,進入那一日</div>
+  </div>
+  <div class="map-illust-wrap" id="illustWrap"></div>
+</div>
+
+<!-- 墨色潑灑轉場層 -->
+<div id="inkWipe"><div class="blob"></div><div class="ek"></div></div>
+<svg width="0" height="0" style="position:absolute"><defs>
+  <filter id="gooey"><feGaussianBlur in="SourceGraphic" stdDeviation="6" result="b"/><feColorMatrix in="b" type="matrix" values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 20 -9"/></filter>
+</defs></svg>
+
+<!-- ========== 詳細頁 ========== -->
+<div id="detail">
+  <div class="detail-bar">
+    <button class="back-btn" id="backBtn">← 回地圖</button>
+    <div class="d-kanji" id="dKanji">宮</div>
+    <div class="d-meta"><span class="dd" id="dDate">7/16 木</span><span class="tl" id="dTitle">原宿・澀谷</span></div>
+    <div class="d-one" id="dOne"></div>
+  </div>
+  <div class="detail-body" id="detailBody">
+    <div id="dmap"></div>
+    <button class="side-toggle" id="sideToggle" title="收合/展開行程"><span class="arr">›</span>收合行程</button>
+    <div class="detail-side" id="detailSide">
+      <div class="side-head"><div class="idx" id="dIdx">第 貳 日</div><h3 id="dRouteTitle">當日動線</h3></div>
+      <div id="routeList"></div>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <p class="fine">資料整合自行程知識庫 v2026.06。已訂項目標 [確定];時間與金額凡標 [推論] 者以官網即時為準。首頁為手繪示意圖,非實際比例;各日詳細地圖底圖 © OpenStreetMap 貢獻者 · CARTO。</p>
+</footer>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
-/**
- * 交通段 segments 結構：
- *   type: "walk" | "train" | "transfer"
- *   walk:     { type, desc, time }
- *   train:    { type, line, from, to, time, stops? }
- *   transfer: { type, at, time }
- *
- * 所有 time 單位為「分鐘」（數字）
- * 所有時間為 [推論]，根據對東京交通的一般知識估算
- */
-const DAYS = [
-  {
-    n: 1, date: "7/15", weekday: "週三", emoji: "✈️",
-    title: "抵達日 · 押上夜餐",
-    activities: [
-      { time: "18:00", name: "成田國際空港 到着", cat: "交通", desc: "入境、領行李、買 Skyliner 票", stay: "1.5 小時" },
-      { transit: true, from: "成田機場", to: "押上",
-        segments: [
-          { type: "train", line: "京成 Access 特急", from: "成田機場第 2 航廈", to: "押上", time: 60 },
-        ],
-        totalTime: 60, walkTime: 0, transfers: 0, cost: 1310,
-        note: "直達車，行李大可選 Skyliner（更舒適但需到日暮里轉車）" },
-      { time: "21:00", name: "民宿 check-in", cat: "交通", desc: "抵達押上區，放行李", lat: 35.7100, lng: 139.8350 },
-      { transit: true, from: "押上", to: "小村井",
-        segments: [
-          { type: "walk", desc: "押上站至東武曳舟站", time: 8 },
-          { type: "train", line: "東武龜戶線", from: "曳舟", to: "小村井", time: 4, stops: 2 },
-        ],
-        totalTime: 15, walkTime: 8, transfers: 0, cost: 160 },
-      { time: "21:30", name: "龜戶餃子本店 / 押上居酒屋", cat: "餐飲", desc: "在地名物餃子，價格實惠", cost: "¥1,500/人", stay: "1 小時", search: "亀戸餃子本店", lat: 35.6976, lng: 139.8270 },
-    ]
-  },
-  {
-    n: 2, date: "7/16", weekday: "週四", emoji: "🌇",
-    title: "明治神宮 · 原宿 · Shibuya Sky",
-    activities: [
-      { transit: true, from: "小村井", to: "明治神宮前",
-        segments: [
-          { type: "train", line: "東武龜戶線", from: "小村井", to: "曳舟", time: 4 },
-          { type: "transfer", at: "曳舟（轉東武伊勢崎/半藏門直通）", time: 5 },
-          { type: "train", line: "東京 Metro 半藏門線", from: "曳舟", to: "表參道", time: 25 },
-          { type: "transfer", at: "表參道", time: 4 },
-          { type: "train", line: "東京 Metro 千代田線", from: "表參道", to: "明治神宮前", time: 2 },
-        ],
-        totalTime: 40, walkTime: 0, transfers: 2, cost: 320 },
-      { time: "09:30", name: "明治神宮", cat: "觀光", desc: "東京最具規模神社、清水參道、清正井", cost: "免費", stay: "1.5 小時", lat: 35.6764, lng: 139.6993, search: "明治神宮" },
-      { time: "11:00", name: "表參道", cat: "購物", desc: "精品街、表參道之丘建築", stay: "2 小時", lat: 35.6657, lng: 139.7129, search: "表参道" },
-      { time: "12:00", name: "表參道午餐", cat: "餐飲", cost: "¥1,500–2,500/人", lat: 35.6657, lng: 139.7129, search: "表参道 ランチ" },
-      { time: "13:30", name: "竹下通", cat: "購物", desc: "原宿少女文化、可麗餅、雜貨", cost: "¥500–1,500", stay: "1.5 小時", lat: 35.6716, lng: 139.7036, search: "竹下通り" },
-      { transit: true, from: "原宿", to: "澀谷",
-        segments: [
-          { type: "train", line: "JR 山手線", from: "原宿", to: "澀谷", time: 3, stops: 1 },
-        ],
-        totalTime: 3, walkTime: 0, transfers: 0, cost: 150 },
-      { time: "15:15", name: "澀谷十字路口・忠犬八公", cat: "觀光", cost: "免費", stay: "30 分", lat: 35.6595, lng: 139.7006, search: "渋谷スクランブル交差点" },
-      { time: "16:00", name: "宮下公園 MIYASHITA PARK", cat: "購物", desc: "屋頂公園、潮店", cost: "免費", stay: "1.5 小時", lat: 35.6612, lng: 139.7032, search: "MIYASHITA PARK" },
-      { time: "17:30", name: "澀谷晚餐", cat: "餐飲", cost: "¥2,000–3,000/人", lat: 35.6595, lng: 139.7006, search: "渋谷 ディナー" },
-      { time: "19:00", name: "Shibuya Sky 澀谷天空展望台", cat: "體驗", desc: "日落+夜景，建議日落前 30 分入場", cost: "¥3,000/人", stay: "1.5 小時", book: "https://www.shibuya-scramble-square.com/sky/", lat: 35.6585, lng: 139.7016, search: "Shibuya Sky" },
-      { transit: true, from: "澀谷", to: "押上",
-        segments: [
-          { type: "train", line: "東京 Metro 半藏門線", from: "澀谷", to: "押上", time: 30 },
-        ],
-        totalTime: 30, walkTime: 0, transfers: 0, cost: 250,
-        note: "半藏門線直達押上，回程最方便" },
-    ]
-  },
-  {
-    n: 3, date: "7/17", weekday: "週五", emoji: "🔭",
-    title: "多摩六都科學館 · 吉祥寺",
-    activities: [
-      { transit: true, from: "小村井", to: "花小金井",
-        segments: [
-          { type: "train", line: "東武龜戶線", from: "小村井", to: "曳舟", time: 4 },
-          { type: "transfer", at: "曳舟", time: 5 },
-          { type: "train", line: "東京 Metro 半藏門線", from: "曳舟", to: "九段下", time: 18 },
-          { type: "transfer", at: "九段下", time: 4 },
-          { type: "train", line: "東京 Metro 東西線", from: "九段下", to: "高田馬場", time: 12 },
-          { type: "transfer", at: "高田馬場", time: 6 },
-          { type: "train", line: "西武新宿線", from: "高田馬場", to: "花小金井", time: 25 },
-        ],
-        totalTime: 74, walkTime: 0, transfers: 3, cost: 620,
-        note: "轉乘 3 次較複雜，建議在 Google Maps 確認月台位置" },
-      { transit: true, from: "花小金井", to: "多摩六都",
-        segments: [
-          { type: "walk", desc: "至公車站", time: 3 },
-          { type: "train", line: "西武巴士 花 04 系統", from: "花小金井站", to: "多摩六都科學館", time: 8 },
-        ],
-        totalTime: 11, walkTime: 3, transfers: 0, cost: 220 },
-      { time: "11:00", name: "多摩六都科學館", cat: "體驗", desc: "世界最大級天象儀（金氏紀錄）、科學體驗區", cost: "¥1,400/人", stay: "3.5 小時", book: "https://www.tamarokuto.or.jp/", lat: 35.7398, lng: 139.5269, search: "多摩六都科学館" },
-      { time: "14:30", name: "館內或附近午餐", cat: "餐飲", cost: "¥1,500/人", lat: 35.7398, lng: 139.5269, search: "多摩六都科学館 周辺 ランチ" },
-      { transit: true, from: "多摩六都", to: "吉祥寺",
-        segments: [
-          { type: "train", line: "關東巴士", from: "多摩六都", to: "吉祥寺站", time: 40 },
-        ],
-        totalTime: 40, walkTime: 0, transfers: 0, cost: 440,
-        note: "巴士直達，省去多次轉乘" },
-      { time: "16:30", name: "吉祥寺商店街・口琴橫丁", cat: "購物", desc: "日本人氣居住地常勝軍", cost: "免費", stay: "1 小時", lat: 35.7027, lng: 139.5803, search: "吉祥寺ハモニカ横丁" },
-      { time: "17:30", name: "井之頭恩賜公園", cat: "觀光", desc: "池畔散步、傍晚最舒服", cost: "免費", stay: "1.5 小時", lat: 35.6996, lng: 139.5733, search: "井の頭恩賜公園" },
-      { time: "19:00", name: "吉祥寺晚餐", cat: "餐飲", desc: "拉麵/燒肉/居酒屋", cost: "¥2,000–3,000/人", lat: 35.7027, lng: 139.5803, search: "吉祥寺 ディナー" },
-      { transit: true, from: "吉祥寺", to: "押上",
-        segments: [
-          { type: "train", line: "京王井之頭線", from: "吉祥寺", to: "澀谷", time: 19 },
-          { type: "transfer", at: "澀谷", time: 6 },
-          { type: "train", line: "東京 Metro 半藏門線", from: "澀谷", to: "押上", time: 30 },
-        ],
-        totalTime: 55, walkTime: 0, transfers: 1, cost: 510 },
-    ]
-  },
-  {
-    n: 4, date: "7/18", weekday: "週六", emoji: "👮",
-    title: "龜有烏龍派出所聖地 · 下町",
-    activities: [
-      { transit: true, from: "小村井", to: "龜有",
-        segments: [
-          { type: "train", line: "東武龜戶線", from: "小村井", to: "曳舟", time: 4 },
-          { type: "transfer", at: "曳舟", time: 5 },
-          { type: "train", line: "東武伊勢崎線", from: "曳舟", to: "北千住", time: 12 },
-          { type: "transfer", at: "北千住", time: 5 },
-          { type: "train", line: "JR 常磐線各停", from: "北千住", to: "龜有", time: 8 },
-        ],
-        totalTime: 34, walkTime: 0, transfers: 2, cost: 470 },
-      { time: "10:30", name: "兩津勘吉銅像（北口）", cat: "觀光", cost: "免費", stay: "30 分", lat: 35.7644, lng: 139.8474, search: "亀有駅 両津勘吉" },
-      { time: "11:00", name: "こち亀記念館", cat: "觀光", desc: "2025/3 新開幕烏龍派出所紀念館", cost: "¥700/人", stay: "1.5 小時", search: "こち亀記念館 亀有", lat: 35.7644, lng: 139.8474 },
-      { time: "12:30", name: "龜有商店街午餐", cat: "餐飲", cost: "¥1,500/人", lat: 35.7644, lng: 139.8474, search: "亀有 商店街 ランチ" },
-      { time: "13:30", name: "龜有香取神社", cat: "觀光", desc: "兩津繪馬、足球小將翼聖地", cost: "免費", stay: "45 分", lat: 35.7639, lng: 139.8513, search: "亀有香取神社" },
-      { time: "14:30", name: "Ario 龜有 こち亀ゲームぱ～く", cat: "體驗", desc: "烏龍派出所主題遊樂場、商場", cost: "¥1,000–2,000/人", stay: "1.5 小時", search: "Ario 亀有", lat: 35.7670, lng: 139.8500 },
-      { transit: true, from: "龜有", to: "柴又",
-        segments: [
-          { type: "train", line: "JR 常磐線", from: "龜有", to: "金町", time: 3 },
-          { type: "walk", desc: "金町站至京成金町站", time: 4 },
-          { type: "train", line: "京成金町線", from: "京成金町", to: "柴又", time: 3 },
-        ],
-        totalTime: 10, walkTime: 4, transfers: 1, cost: 290 },
-      { time: "16:30", name: "柴又散步", cat: "觀光", desc: "寅次郎舞台、帝釋天、山本亭、矢切渡船", cost: "部分 ¥300–500", stay: "2.5 小時", lat: 35.7559, lng: 139.8770, search: "柴又帝釈天" },
-      { transit: true, from: "柴又", to: "押上",
-        segments: [
-          { type: "train", line: "京成金町線", from: "柴又", to: "京成高砂", time: 6 },
-          { type: "transfer", at: "京成高砂", time: 4 },
-          { type: "train", line: "京成押上線", from: "京成高砂", to: "押上", time: 14 },
-        ],
-        totalTime: 24, walkTime: 0, transfers: 1, cost: 260 },
-      { time: "19:00", name: "押上回民宿吃晚餐", cat: "餐飲", cost: "¥1,500–2,500/人", lat: 35.7100, lng: 139.8150, search: "押上 ディナー" },
-    ]
-  },
-  {
-    n: 5, date: "7/19", weekday: "週日", emoji: "🏮",
-    title: "淺草 · 東大 · 上野夏日祭",
-    activities: [
-      { transit: true, from: "小村井", to: "淺草",
-        segments: [
-          { type: "train", line: "東武龜戶線", from: "小村井", to: "曳舟", time: 4 },
-          { type: "transfer", at: "曳舟", time: 5 },
-          { type: "train", line: "東武伊勢崎線", from: "曳舟", to: "淺草", time: 5 },
-        ],
-        totalTime: 14, walkTime: 0, transfers: 1, cost: 200 },
-      { time: "09:30", name: "雷門・淺草寺・仲見世通", cat: "觀光", desc: "東京最古老寺廟、商店街", cost: "免費", stay: "1.5 小時", lat: 35.7148, lng: 139.7967, search: "浅草寺 雷門" },
-      { time: "11:00", name: "淺草神社", cat: "觀光", desc: "淺草寺旁、《烏龍派出所》紀念碑", cost: "免費", stay: "30 分", lat: 35.7156, lng: 139.7977, search: "浅草神社" },
-      { time: "11:30", name: "淺草午餐", cat: "餐飲", desc: "天婦羅/鰻魚飯老店", cost: "¥2,000–3,500/人", lat: 35.7118, lng: 139.7960, search: "浅草 ランチ" },
-      { transit: true, from: "淺草", to: "本鄉三丁目",
-        segments: [
-          { type: "train", line: "東京 Metro 銀座線", from: "淺草", to: "上野廣小路", time: 7 },
-          { type: "transfer", at: "上野廣小路 → 上野御徒町（站內步行）", time: 4 },
-          { type: "train", line: "都營大江戶線", from: "上野御徒町", to: "本鄉三丁目", time: 4 },
-        ],
-        totalTime: 15, walkTime: 0, transfers: 1, cost: 280 },
-      { time: "13:30", name: "東京大學本鄉校區", cat: "觀光", desc: "赤門、安田講堂、三四郎池", cost: "免費", stay: "2 小時", lat: 35.7126, lng: 139.7619, search: "東京大学 本郷キャンパス" },
-      { transit: true, from: "東大本鄉", to: "上野",
-        segments: [
-          { type: "walk", desc: "穿越校園南側經彌生門至上野公園", time: 15 },
-        ],
-        totalTime: 15, walkTime: 15, transfers: 0, cost: 0,
-        note: "約 1.2 公里，沿途有東大校園可逛" },
-      { time: "16:00", name: "上野公園・不忍池", cat: "觀光", desc: "蓮花池（7 月盛開）", cost: "免費", stay: "30 分", lat: 35.7140, lng: 139.7710, search: "不忍池" },
-      { time: "16:30", name: "阿美橫丁", cat: "購物", desc: "戰後黑市風格商店街", cost: "免費", stay: "1 小時", lat: 35.7100, lng: 139.7740, search: "アメ横" },
-      { time: "17:30", name: "阿美橫丁晚餐", cat: "餐飲", desc: "海鮮/燒鳥", cost: "¥2,000–3,000/人", lat: 35.7100, lng: 139.7740, search: "アメ横 ディナー" },
-      { time: "18:30", name: "上野夏日祭（不忍池畔）", cat: "體驗", desc: "縁日、和太鼓、風鈴回廊、和傘塔", cost: "攤販 ¥1,000–2,000", stay: "2.5 小時", lat: 35.7140, lng: 139.7710, search: "上野夏まつり 不忍池" },
-      { transit: true, from: "上野", to: "押上",
-        segments: [
-          { type: "train", line: "東京 Metro 銀座線", from: "上野", to: "淺草", time: 5 },
-          { type: "transfer", at: "淺草", time: 4 },
-          { type: "train", line: "都營淺草線", from: "淺草", to: "押上", time: 5 },
-        ],
-        totalTime: 14, walkTime: 0, transfers: 1, cost: 270 },
-    ]
-  },
-  {
-    n: 6, date: "7/20", weekday: "週一·海之日", emoji: "⚡",
-    title: "哈利波特影城 · 池袋",
-    activities: [
-      { transit: true, from: "小村井", to: "豐島園",
-        segments: [
-          { type: "train", line: "東武龜戶線", from: "小村井", to: "曳舟", time: 4 },
-          { type: "transfer", at: "曳舟", time: 5 },
-          { type: "train", line: "東京 Metro 半藏門線", from: "曳舟", to: "永田町", time: 23 },
-          { type: "transfer", at: "永田町 → 有樂町線（站內走路）", time: 5 },
-          { type: "train", line: "東京 Metro 有樂町線", from: "永田町", to: "小竹向原", time: 15 },
-          { type: "transfer", at: "小竹向原", time: 3 },
-          { type: "train", line: "西武有樂町線/池袋線直通", from: "小竹向原", to: "練馬", time: 5 },
-          { type: "transfer", at: "練馬", time: 3 },
-          { type: "train", line: "西武豐島線", from: "練馬", to: "豐島園", time: 2 },
-        ],
-        totalTime: 65, walkTime: 0, transfers: 3, cost: 690,
-        note: "路線複雜但全程地鐵直通，不用出站。建議搭副都心線方向會更直接，行前用 Google Maps 確認" },
-      { time: "10:30", name: "華納兄弟哈利波特影城東京", cat: "體驗", desc: "魔法部、9¾ 月台、霍格華茲大廳、活米村、奶油啤酒", cost: "¥6,500/人 [推論]", stay: "4 小時", book: "https://www.wbstudiotour.jp/", lat: 35.7456, lng: 139.6422, search: "Warner Bros Studio Tour Tokyo" },
-      { transit: true, from: "豐島園", to: "池袋",
-        segments: [
-          { type: "train", line: "西武豐島線/池袋線", from: "豐島園", to: "池袋", time: 17 },
-        ],
-        totalTime: 17, walkTime: 0, transfers: 0, cost: 180 },
-      { time: "15:30", name: "Sunshine City（水族館/Sky Circus 二選一）", cat: "觀光", cost: "¥1,200–2,800/人", stay: "1.5 小時", lat: 35.7295, lng: 139.7193, search: "サンシャインシティ" },
-      { time: "17:00", name: "BIC CAMERA 池袋本店", cat: "購物", desc: "電器旗艦店", stay: "1 小時", search: "ビックカメラ 池袋本店", lat: 35.7295, lng: 139.7110 },
-      { time: "18:30", name: "池袋拉麵晚餐", cat: "餐飲", desc: "無敵家 / 屯ちん", cost: "¥1,200–1,800/人", lat: 35.7295, lng: 139.7110, search: "池袋 ラーメン" },
-      { transit: true, from: "池袋", to: "押上",
-        segments: [
-          { type: "train", line: "東京 Metro 丸之內線", from: "池袋", to: "大手町", time: 15 },
-          { type: "transfer", at: "大手町", time: 5 },
-          { type: "train", line: "東京 Metro 半藏門線", from: "大手町", to: "押上", time: 18 },
-        ],
-        totalTime: 38, walkTime: 0, transfers: 1, cost: 280 },
-    ]
-  },
-  {
-    n: 7, date: "7/21", weekday: "週二", emoji: "⚡",
-    title: "PokéPark KANTO",
-    activities: [
-      { transit: true, from: "小村井", to: "京王讀賣樂園",
-        segments: [
-          { type: "train", line: "東武龜戶線", from: "小村井", to: "龜戶", time: 5 },
-          { type: "transfer", at: "龜戶", time: 4 },
-          { type: "train", line: "JR 總武線快速", from: "龜戶", to: "新宿", time: 22 },
-          { type: "transfer", at: "新宿", time: 8 },
-          { type: "train", line: "京王線特急", from: "新宿", to: "京王讀賣樂園", time: 26 },
-        ],
-        totalTime: 65, walkTime: 0, transfers: 2, cost: 730,
-        note: "新宿站轉乘距離較遠，預留 8 分鐘走路" },
-      { transit: true, from: "京王讀賣樂園", to: "讀賣樂園",
-        segments: [
-          { type: "walk", desc: "至 Sky Shuttle 纜車站", time: 2 },
-          { type: "train", line: "Sky Shuttle 纜車", from: "京王讀賣樂園", to: "讀賣樂園", time: 5 },
-        ],
-        totalTime: 7, walkTime: 2, transfers: 0, cost: 0,
-        note: "纜車費用通常含於園區門票" },
-      { time: "10:15", name: "PokéPark KANTO 入園", cat: "體驗", desc: "讀賣樂園內、Pokémon Forest（600+ 寶可夢）", cost: "¥7,900–9,400/人 [推論]", stay: "8 小時", book: "https://www.pokeparkkanto.jp/", lat: 35.6230, lng: 139.5198, search: "PokéPark KANTO よみうりランド" },
-      { time: "10:30", name: "Pokémon Forest", cat: "體驗", desc: "500 公尺森林步道", stay: "2 小時", lat: 35.6230, lng: 139.5198, search: "Pokémon Forest よみうりランド" },
-      { time: "12:30", name: "Sedge Town（沙坂鎮）", cat: "體驗", stay: "30 分", lat: 35.6230, lng: 139.5198, search: "PokéPark KANTO Sedge Town" },
-      { time: "13:00", name: "園內主題餐廳午餐", cat: "餐飲", cost: "¥2,000–3,000/人", lat: 35.6230, lng: 139.5198, search: "よみうりランド レストラン" },
-      { time: "14:30", name: "Sedge Gym Show 道館對戰秀", cat: "體驗", stay: "1 小時", lat: 35.6230, lng: 139.5198, search: "PokéPark KANTO Gym Show" },
-      { time: "15:30", name: "Pika Pika Paradise / Vee Vee Voyage", cat: "體驗", desc: "皮卡丘、伊布主題設施", stay: "1.5 小時", lat: 35.6230, lng: 139.5198, search: "PokéPark KANTO Pika Pika Paradise" },
-      { time: "17:00", name: "Pokémon Fan Store", cat: "購物", desc: "限定商品（需 App 整理券）", stay: "1 小時", lat: 35.6230, lng: 139.5198, search: "Pokémon Fan Store よみうりランド" },
-      { time: "18:30", name: "園區離場晚餐", cat: "餐飲", cost: "¥1,500/人", lat: 35.6230, lng: 139.5198, search: "よみうりランド 周辺 ディナー" },
-    ]
-  },
-  {
-    n: 8, date: "7/22", weekday: "週三", emoji: "🌊",
-    title: "鎌倉 · 江之島",
-    activities: [
-      { transit: true, from: "小村井", to: "鎌倉",
-        segments: [
-          { type: "train", line: "東武龜戶線", from: "小村井", to: "龜戶", time: 5 },
-          { type: "transfer", at: "龜戶", time: 4 },
-          { type: "train", line: "JR 總武線各停", from: "龜戶", to: "錦糸町", time: 3 },
-          { type: "transfer", at: "錦糸町（橫須賀線總武快速直通）", time: 5 },
-          { type: "train", line: "JR 橫須賀線", from: "錦糸町", to: "鎌倉", time: 60 },
-        ],
-        totalTime: 77, walkTime: 0, transfers: 2, cost: 1100,
-        note: "可直接買鎌倉/江之島周遊券較划算" },
-      { time: "09:30", name: "鶴岡八幡宮", cat: "觀光", desc: "鎌倉幕府象徵", cost: "免費", stay: "1.5 小時", lat: 35.3263, lng: 139.5563, search: "鶴岡八幡宮" },
-      { time: "11:00", name: "小町通り散步+午餐", cat: "餐飲", desc: "鎌倉主要觀光街", cost: "¥1,500–2,500/人", stay: "1.5 小時", search: "小町通り 鎌倉", lat: 35.3221, lng: 139.5543 },
-      { time: "12:45", name: "長谷寺", cat: "觀光", desc: "庭園、十一面觀音、見晴台", cost: "¥400/人", stay: "1 小時", lat: 35.3122, lng: 139.5325, search: "長谷寺 鎌倉" },
-      { time: "14:00", name: "鎌倉大佛（高德院）", cat: "觀光", desc: "戶外露天大佛", cost: "¥300/人", stay: "45 分", lat: 35.3169, lng: 139.5358, search: "高徳院 鎌倉大仏" },
-      { time: "15:00", name: "鎌倉高校前平交道", cat: "觀光", desc: "《灌籃高手》OP 場景", cost: "免費", stay: "30 分", lat: 35.3066, lng: 139.5012, search: "鎌倉高校前駅" },
-      { transit: true, from: "鎌倉高校前", to: "江之島",
-        segments: [
-          { type: "train", line: "江之島電鐵", from: "鎌倉高校前", to: "江之島", time: 10 },
-        ],
-        totalTime: 10, walkTime: 0, transfers: 0, cost: 200,
-        note: "江之電一日券 ¥800 划算" },
-      { time: "16:00", name: "江之島", cat: "觀光", desc: "青銅鳥居、邊津宮、奧津宮、岩屋洞窟", cost: "洞窟 ¥500", stay: "1.5 小時", lat: 35.2989, lng: 139.4798, search: "江の島" },
-      { time: "17:30", name: "江之島看夕陽", cat: "觀光", cost: "免費", stay: "1 小時", lat: 35.2989, lng: 139.4798, search: "江の島 夕日" },
-      { time: "18:30", name: "江之島晚餐", cat: "餐飲", desc: "生白魚丼/海鮮丼", cost: "¥2,500–3,500/人", lat: 35.2989, lng: 139.4798, search: "江の島 海鮮丼" },
-      { transit: true, from: "片瀨江之島", to: "押上",
-        segments: [
-          { type: "walk", desc: "江之島至片瀨江之島站", time: 8 },
-          { type: "train", line: "小田急江之島線/小田原線（特急浪漫號或快速急行）", from: "片瀨江之島", to: "新宿", time: 70 },
-          { type: "transfer", at: "新宿", time: 6 },
-          { type: "train", line: "東京 Metro 半藏門線（經都營新宿線接駁）", from: "新宿", to: "押上", time: 35 },
-        ],
-        totalTime: 119, walkTime: 8, transfers: 1, cost: 1100,
-        note: "如搭浪漫號需另加 ¥600 特急料金，可指定座位較舒適" },
-    ]
-  },
-  {
-    n: 9, date: "7/23", weekday: "週四", emoji: "🤖",
-    title: "台場鋼彈 · teamLab Planets",
-    activities: [
-      { transit: true, from: "小村井", to: "台場",
-        segments: [
-          { type: "train", line: "東武龜戶線", from: "小村井", to: "曳舟", time: 4 },
-          { type: "transfer", at: "曳舟", time: 5 },
-          { type: "train", line: "東武伊勢崎線/都營淺草線直通", from: "曳舟", to: "新橋", time: 25 },
-          { type: "transfer", at: "新橋", time: 6 },
-          { type: "train", line: "百合海鷗號", from: "新橋", to: "台場", time: 15 },
-        ],
-        totalTime: 55, walkTime: 0, transfers: 2, cost: 700,
-        note: "百合海鷗一日券 ¥820，今日可考慮買" },
-      { time: "10:15", name: "實物大獨角獸鋼彈像", cat: "觀光", desc: "DiverCity Tokyo Plaza、高 19.7m、定時變身", cost: "免費", stay: "1 小時", lat: 35.6259, lng: 139.7755, search: "ユニコーンガンダム立像 ダイバーシティ" },
-      { time: "11:30", name: "DiverCity 午餐", cat: "餐飲", cost: "¥1,500–2,500/人", lat: 35.6259, lng: 139.7755, search: "ダイバーシティ 東京 ランチ" },
-      { time: "13:00", name: "台場海濱公園・自由女神・彩虹大橋", cat: "觀光", cost: "免費", stay: "1 小時", lat: 35.6304, lng: 139.7733, search: "お台場海浜公園" },
-      { time: "14:00", name: "富士電視台球體展望台（可選）", cat: "觀光", cost: "¥700/人", stay: "1 小時", search: "フジテレビ 球体展望室", lat: 35.6276, lng: 139.7757 },
-      { transit: true, from: "台場", to: "新豐洲",
-        segments: [
-          { type: "train", line: "百合海鷗號", from: "台場", to: "新豐洲", time: 15, stops: 5 },
-        ],
-        totalTime: 15, walkTime: 0, transfers: 0, cost: 0,
-        note: "已含於一日券" },
-      { time: "16:00", name: "teamLab Planets TOKYO", cat: "體驗", desc: "脫鞋踏水互動藝術、無限結晶宇宙", cost: "¥3,800–4,800/人", stay: "2 小時", book: "https://www.teamlab.art/jp/e/planets/", lat: 35.6489, lng: 139.7900, search: "teamLab Planets TOKYO 豊洲" },
-      { time: "19:00", name: "豐洲晚餐", cat: "餐飲", desc: "豐洲市場附近海鮮 / LaLaport 豐洲", cost: "¥2,000–3,500/人", lat: 35.6543, lng: 139.7917, search: "豊洲 ディナー" },
-      { transit: true, from: "豐洲", to: "押上",
-        segments: [
-          { type: "train", line: "東京 Metro 有樂町線", from: "豐洲", to: "月島", time: 3 },
-          { type: "transfer", at: "月島", time: 5 },
-          { type: "train", line: "都營大江戶線", from: "月島", to: "清澄白河", time: 5 },
-          { type: "transfer", at: "清澄白河", time: 4 },
-          { type: "train", line: "東京 Metro 半藏門線", from: "清澄白河", to: "押上", time: 8 },
-        ],
-        totalTime: 25, walkTime: 0, transfers: 2, cost: 320 },
-    ]
-  },
-  {
-    n: 10, date: "7/24", weekday: "週五", emoji: "🛫",
-    title: "晴空塔 · 秋葉原 · 回家",
-    activities: [
-      { time: "09:00", name: "民宿退房・押上站寄行李", cat: "交通", desc: "投幣式置物櫃，大型 ¥700/天", cost: "¥700/櫃", lat: 35.7100, lng: 139.8131, search: "押上駅" },
-      { time: "09:30", name: "龜戶天神社", cat: "觀光", desc: "學問之神、藤棚（季節已過但庭園仍美）", cost: "免費", stay: "45 分", lat: 35.7000, lng: 139.8201, search: "亀戸天神社" },
-      { time: "10:30", name: "東京晴空塔商城", cat: "購物", desc: "東京ソラマチ、伴手禮集中採購、午餐", cost: "午餐 ¥1,500–2,500/人", stay: "3 小時", lat: 35.7101, lng: 139.8107, search: "東京スカイツリー ソラマチ" },
-      { transit: true, from: "押上", to: "秋葉原",
-        segments: [
-          { type: "train", line: "都營淺草線", from: "押上", to: "淺草橋", time: 8 },
-          { type: "transfer", at: "淺草橋", time: 4 },
-          { type: "train", line: "JR 總武線各停", from: "淺草橋", to: "秋葉原", time: 3 },
-        ],
-        totalTime: 15, walkTime: 0, transfers: 1, cost: 210 },
-      { time: "13:30", name: "秋葉原模型店巡禮", cat: "購物", desc: "Yodobashi-Akiba、Volks、駿河屋、MANDARAKE、GAMERS", cost: "預留 ¥5,000–15,000/人", stay: "2 小時", lat: 35.7022, lng: 139.7745, search: "秋葉原" },
-      { transit: true, from: "秋葉原", to: "押上",
-        segments: [
-          { type: "train", line: "JR 總武線各停", from: "秋葉原", to: "淺草橋", time: 3 },
-          { type: "transfer", at: "淺草橋", time: 4 },
-          { type: "train", line: "都營淺草線", from: "淺草橋", to: "押上", time: 8 },
-        ],
-        totalTime: 15, walkTime: 0, transfers: 1, cost: 210 },
-      { time: "16:00", name: "押上取行李", cat: "交通", lat: 35.7100, lng: 139.8131, search: "押上駅" },
-      { transit: true, from: "押上", to: "成田機場",
-        segments: [
-          { type: "train", line: "京成 Access 特急", from: "押上", to: "成田機場第 2 航廈", time: 60 },
-        ],
-        totalTime: 60, walkTime: 0, transfers: 0, cost: 1310,
-        note: "直達車，記得提前 20 分到月台" },
-      { time: "17:30", name: "成田機場 check-in", cat: "交通" },
-      { time: "19:35", name: "起飛 🛫", cat: "交通" },
-    ]
-  },
-];
+const BASE={name:"リナーシタ亀戸",lat:35.7115,lng:139.8210};
 
-const BOOKINGS = [
-  { status: "最緊急", title: "PokéPark KANTO（7/21）", note: "抽選/搶票最緊急，立刻處理" },
-  { status: "待訂", title: "哈利波特影城（7/20）", note: "建議 10:30 場次，預約後不可改" },
-  { status: "待訂", title: "teamLab Planets（7/23）", note: "16:00 場次" },
-  { status: "待訂", title: "Shibuya Sky（7/16）", note: "19:00 日落場" },
-  { status: "待訂", title: "多摩六都科學館（7/17）", note: "天象儀場次表選 1 場" },
-];
+/* ====== 每日資料 ======
+   pos: 首頁插畫地圖上的 SVG 座標 [x,y]
+   color: book=金茶已訂 / plain=朱(一般) / others=灰(他人) / hard=藍(交通重)
+   stops: 該天景點與動線(含交通段 trans) */
+const DAYS={
+  1:{kanji:"着",date:"7/15 水",idx:"壹",title:"抵達日",one:"落地→臉部辨識 Skyliner→計程車進墨田,當晚不排",
+     cls:"plain",pos:[915,110],
+     stops:[
+       {t:"18:35",n:"NRT 第2航廈 落地",d:"入境領行李,估清關約 20:35 [推論]",lat:35.7720,lng:140.3929},
+       {trans:[["Skyliner","成田空港","日暮里"]],note:"Face Check in Go 臉部辨識,搭下一班 ¥2,310/人"},
+       {t:"~21:30",n:"日暮里 → JR 龜戶 → 計程車",d:"小村井無電梯,拖行李改龜戶搭計程車兩台",lat:35.6967,lng:139.7708},
+       {t:"22:00",n:"到住宿・便利商店晚餐",d:"當晚不排行程",lat:35.7115,lng:139.8210}
+     ]},
+  2:{kanji:"宮",date:"7/16 木",idx:"貳",title:"明治神宮・原宿・澀谷",one:"Shibuya Sky 日落場是當天唯一硬卡點(尚未訂)",
+     cls:"plain",pos:[600,260],
+     stops:[
+       {t:"上午",n:"明治神宮",d:"從小村井走半藏門線方向最順",lat:35.6763976,lng:139.6993259},
+       {trans:[["步行","明治神宮","表參道"]]},
+       {t:"中午",n:"表參道 → 竹下通",d:"原宿一段邊走邊吃",lat:35.6710335,lng:139.7051821},
+       {trans:[["步行","原宿","澀谷"]]},
+       {t:"下午",n:"澀谷十字路口・忠犬八公",d:"宮下公園 MIYASHITA PARK",lat:35.661791,lng:139.7018507},
+       {t:"18:00",n:"Shibuya Sky 日落場",d:"日落前60分進場才看得到日轉夜",lat:35.6586719,lng:139.7019848,
+        note:"⏰ 尚未訂・7/2(木)00:00 JST 官網開賣(=台灣 7/1 23:00)。後備 KKday/Klook/Trip.com",warn:true},
+       {t:"晚",n:"澀谷晚餐",d:""}
+     ]},
+  3:{kanji:"他",date:"7/17 金",idx:"參",title:"同行夥伴安排",one:"多摩六都天象儀待訂・本檔略",
+     cls:"others",pos:[300,210],
+     stops:[{t:"全日",n:"由同行夥伴規劃",d:"多摩六都科學館天象儀座位有限,需先查場次(待訂)"}]},
+  4:{kanji:"他",date:"7/18 土",idx:"肆",title:"同行夥伴安排",one:"本檔略",
+     cls:"others",pos:[170,270],
+     stops:[{t:"全日",n:"由同行夥伴規劃",d:""}]},
+  5:{kanji:"歩",date:"7/19 日",idx:"伍",title:"淺草・東大・上野",one:"連續體力日第一天,補水防曬",
+     cls:"plain",pos:[710,165],
+     stops:[
+       {t:"上午",n:"雷門・淺草寺・仲見世",d:"淺草神社 → 午餐",lat:35.7147651,lng:139.7966553},
+       {trans:[["步行 / 銀座線","淺草","本鄉三丁目"]]},
+       {t:"下午",n:"東京大學本鄉校區",d:"15人以下免預約,7:00–18:00,向警衛報名字人數即可",lat:35.7147555,lng:139.761332,
+        note:"赤門因耐震 2021 起封閉只能外拍,改走正門",info:true},
+       {trans:[["步行","東大","不忍池"]]},
+       {t:"傍晚",n:"上野公園・不忍池 → 阿美橫丁",d:"上野夏日祭(不忍池畔)",lat:35.7122453,lng:139.7708284}
+     ]},
+  6:{kanji:"魔",date:"7/20 月・海の日",idx:"陸",title:"哈利波特影城 + 池袋",one:"10:30 入場硬卡點,假日人潮多抓足交通",
+     cls:"book",pos:[540,150],
+     stops:[
+       {t:"10:30",n:"哈利波特影城(已訂)",d:"Warner Bros. Studio Tour・停約4小時。海之日國定假日提早出門",lat:35.745183,lng:139.6460909},
+       {trans:[["西武 / JR","豐島園","池袋"]]},
+       {t:"下午",n:"Sunshine City 水族館",d:"已選定水族館(非 Sky Circus)→ BIC CAMERA 池袋",lat:35.7289254,lng:139.7201573},
+       {t:"晚",n:"池袋拉麵",d:""}
+     ]},
+  7:{kanji:"夢",date:"7/21 火",idx:"柒",title:"PokéPark KANTO(讀賣樂園)",one:"全程最遠,最早出門;12:00 後才能進 PokéPark",
+     cls:"book",pos:[210,360],
+     stops:[
+       {t:"早上",n:"先進讀賣樂園玩設施",d:"乘車券園內/官網另購(PokéPark票只含入園)",lat:35.6242582,lng:139.5173965},
+       {t:"12:00後",n:"PokéPark KANTO",d:"⚠ 夏季新規:須先進讀賣樂園、12:00 後才能進",lat:35.6242582,lng:139.5173965,
+        note:"進場第一件事:開官方 app 抽道館對戰秀等熱門場次,否則好時段被搶光",warn:true},
+       {t:"區域",n:"Pokémon Forest・Sedge Town・Pika Pika Paradise",d:"橫跨東京到西邊,回程晚,當晚回去休息"}
+     ]},
+  8:{kanji:"海",date:"7/22 水",idx:"捌",title:"鎌倉・江之島",one:"連續體力日第三天,江之島晚餐別太晚",
+     cls:"hard",pos:[110,655],
+     stops:[
+       {t:"去程",n:"JR 橫須賀線到鎌倉",d:"約1小時・單程約¥950・直接刷 ICOCA",lat:35.3259856,lng:139.5563462,
+        note:"當地買江之電一日券「のりおりくん」¥800(3站以上上下車回本)。三合一通票已2020停售",info:true},
+       {trans:[["JR 橫須賀線","龜戶","鎌倉"]]},
+       {t:"上午",n:"小町通＋鶴岡八幡宮",d:"逛伴手禮、午餐 1.5–2 小時",lat:35.3259856,lng:139.5563462},
+       {trans:[["江之電","鎌倉","長谷"]]},
+       {t:"下午",n:"鎌倉大佛 → 長谷寺 → 鎌倉高校前",d:"灌籃高手平交道場景約30分",lat:35.3168145,lng:139.5357442},
+       {trans:[["江之電","鎌倉高校前","江ノ島"]]},
+       {t:"傍晚",n:"江之島神社・看夕陽・晚餐",d:"回墨田1小時以上,別太晚",lat:35.3003664,lng:139.4795955}
+     ]},
+  9:{kanji:"光",date:"7/23 木",idx:"玖",title:"豐洲 + 銀座晚餐",one:"teamLab 14:00 入場 → 銀座生日晚餐",
+     cls:"book",pos:[790,420],
+     stops:[
+       {t:"早上",n:"豐洲市場海鮮丼",d:"5:00–15:00 週四有開・比築地便宜。千客萬來9:00開、免費足湯",lat:35.6440911,lng:139.784281},
+       {trans:[["步行","豐洲市場","teamLab"]]},
+       {t:"14:00",n:"teamLab Planets(已訂)",d:"赤腳涉水、好捲短褲、可能等30分",lat:35.6491207,lng:139.7897739,
+        note:"查詢號碼 60f3a6a2e5a10074fd・官方購票可入場前2小時、最多改期3次",info:true},
+       {trans:[["百合海鷗線→銀座線","新豐洲","銀座"]]},
+       {t:"19:15",n:"牛角ぎんざ晚餐(已訂)",d:"銀座・生日慶祝・無訂位確認碼",lat:35.6743114,lng:139.7686452,warn:true,note:"生日慶祝晚餐 ⏰ 19:15 入座"}
+     ]},
+  10:{kanji:"帰",date:"7/24 金",idx:"拾",title:"寄行李・秋葉原・回家",one:"14:30 是死線・取行李+走京成上野+緩衝都要算進去",
+     cls:"hard",pos:[680,300],
+     stops:[
+       {t:"09:00",n:"退房 → 上野 ecbo cloak 寄行李",d:"小村井→龜戶→秋葉原→上野,全程JR大站有電梯。¥800/件×4",lat:35.7090028,lng:139.7746259},
+       {trans:[["JR 總武→山手","龜戶","秋葉原"]]},
+       {t:"~11:30",n:"輕裝秋葉原模型店巡禮",d:"Yodobashi、駿河屋、Mandarake。想買的店先排優先序",lat:35.6983538,lng:139.7730711},
+       {t:"14:30",n:"🔴 死線・必須離開秋葉原",d:"取行李＋走到京成上野＋上車緩衝全算進去。實際只有約2.5–3小時",lat:35.7110,lng:139.7740,warn:true,
+        note:"14:30 死線:回上野取行李 → 京成上野"},
+       {trans:[["Skyliner 161","京成上野","成田空港"]]},
+       {t:"15:37",n:"Skyliner 161(7號車 1A–1D)",d:"京成上野發 → 16:25 成田。IC卡付基本運賃,確認餘額",lat:35.7720,lng:140.3929},
+       {t:"19:30",n:"NRT 起飛",d:""}
+     ]}
+};
 
-// ============ State ============
-let currentDay = 1;
-let currentView = "list";
-let leafletMap = null;     // 目前的 Leaflet 地圖 instance
-let leafletMarkers = [];   // 目前的圖釘陣列，用於 list 點擊時定位
+/* ====== 顏色 ====== */
+const COL={book:"#a8843c",plain:"#c0392b",others:"#b0a88f",hard:"#3f5b6e"};
 
-// ============ Day Tabs ============
-function buildDayTabs() {
-  const wrap = document.getElementById("dayTabs");
-  wrap.innerHTML = DAYS.map(d => `
-    <button class="day-tab ${d.n === currentDay ? "active" : ""}" data-day="${d.n}">
-      <span class="day-num">DAY ${d.n}</span>
-      <span class="day-emoji">${d.emoji}</span>
-      <span class="day-date">${d.date}</span>
-    </button>
-  `).join("");
-  wrap.querySelectorAll(".day-tab").forEach(btn => {
-    btn.addEventListener("click", () => {
-      currentDay = parseInt(btn.dataset.day);
-      buildDayTabs();
-      renderContent();
+/* ====== 景點水墨小圖標:依名稱推斷類型,畫筆觸符號(非角落圖例,長在點位上)====== */
+function iconType(name){
+  const R=[["神宮","torii"],["神社","torii"],["八幡宮","torii"],
+    ["大佛","torii"],["雷門","temple"],["寺","temple"],
+    ["Sky","tower"],["スカイ","tower"],["タワー","tower"],["Skyliner","tower"],
+    ["teamLab","art"],["水族館","fish"],
+    ["大學","school"],["大学","school"],
+    ["影城","park"],["PokéPark","park"],["讀賣樂園","park"],["樂園","park"],["遊設施","park"],
+    ["市場","food"],["晚餐","food"],["拉麵","food"],["丼","food"],["午餐","food"],["便利商店","food"],
+    ["公園","mountain"],["不忍池","water"],
+    ["江之島","sea"],["鎌倉","sea"],["高校前","sea"],
+    ["秋葉原","shop"],["BIC","shop"],["模型","shop"],["橫丁","shop"],["竹下通","shop"],["表參道","shop"],
+    ["空港","plane"],["NRT","plane"],
+    ["十字路口","city"],["八公","city"],["宮下公園","city"],
+    ["龜戶","train"],["上野","train"],["ecbo","train"],["日暮里","train"]];
+  for(const [k,v] of R){ if(name.indexOf(k)>=0) return v; }
+  return "dot";
+}
+/* 沿線淡墨題字:從景點名萃取所在區域(古地圖在地名間穿行的感覺)*/
+function areaLabel(name){
+  const A=[["明治神宮","原宿"],["表參道","原宿"],["竹下通","原宿"],["澀谷","澀谷"],["八公","澀谷"],["Shibuya","澀谷"],["宮下","澀谷"],
+    ["雷門","淺草"],["淺草寺","淺草"],["仲見世","淺草"],["淺草神社","淺草"],
+    ["東京大學","本鄉"],["東大","本鄉"],["上野","上野"],["不忍池","上野"],["阿美橫","上野"],["ecbo","上野"],
+    ["哈利波特","練馬"],["影城","練馬"],["Sunshine","池袋"],["BIC","池袋"],["拉麵","池袋"],
+    ["讀賣樂園","稻城"],["PokéPark","稻城"],["遊設施","稻城"],["Pokémon","稻城"],
+    ["鎌倉大佛","長谷"],["長谷寺","長谷"],["高校前","七里濱"],["小町通","鎌倉"],["鶴岡","鎌倉"],["江之島","江之島"],["橫須賀","鎌倉"],
+    ["豐洲","豐洲"],["teamLab","豐洲"],["牛角","銀座"],["銀座","銀座"],
+    ["秋葉原","秋葉原"],["模型","秋葉原"],
+    ["NRT","成田"],["空港","成田"],["日暮里","日暮里"],["龜戶","龜戶"],["計程車","龜戶"],["便利商店","小村井"]];
+  for(const [k,v] of A){ if(name.indexOf(k)>=0) return v; }
+  return "";
+}
+/* 每個 type 一組毛筆觸 path(線稿,viewBox 0 0 24 24,用 currentColor 上墨色)*/
+const INK={
+  torii:'<path d="M3 7 Q12 4 21 7" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M4 10 H20" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/><path d="M7 7 L7 20 M17 7 L17 20" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/>',
+  temple:'<path d="M3 9 Q12 3 21 9" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M6 9 V19 M12 9 V19 M18 9 V19" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/><path d="M4 20 H20" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/>',
+  tower:'<path d="M12 3 L7 21 M12 3 L17 21" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M9 12 H15 M8 17 H16" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/>',
+  mountain:'<path d="M3 19 L9 8 L13 14 L16 9 L21 19 Z" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linejoin="round"/>',
+  water:'<path d="M3 9 Q7 6 11 9 T19 9" stroke="currentColor" stroke-width="1.7" fill="none" stroke-linecap="round"/><path d="M4 14 Q8 11 12 14 T20 14" stroke="currentColor" stroke-width="1.7" fill="none" stroke-linecap="round"/>',
+  sea:'<path d="M2 12 Q6 8 10 12 T18 12 Q20 12 22 10" stroke="currentColor" stroke-width="1.7" fill="none" stroke-linecap="round"/><path d="M3 17 Q7 14 11 17 T19 17" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/>',
+  fish:'<path d="M4 12 Q9 6 16 12 Q9 18 4 12 Z" stroke="currentColor" stroke-width="1.7" fill="none" stroke-linejoin="round"/><path d="M16 12 L21 8 V16 Z" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linejoin="round"/>',
+  school:'<path d="M3 9 L12 5 L21 9 L12 13 Z" stroke="currentColor" stroke-width="1.7" fill="none" stroke-linejoin="round"/><path d="M7 11 V16 Q12 19 17 16 V11" stroke="currentColor" stroke-width="1.6" fill="none"/>',
+  park:'<path d="M12 4 L12 20" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M12 9 Q6 9 5 14 Q12 13 12 9 Q18 9 19 14 Q12 13 12 9" stroke="currentColor" stroke-width="1.5" fill="none"/>',
+  food:'<path d="M6 4 V11 Q6 13 8 13 V20 M8 4 V9 M10 4 V11 Q10 13 8 13" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/><path d="M16 4 Q14 7 16 11 V20 M16 4 Q18 7 16 11" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/>',
+  shop:'<path d="M5 8 H19 L18 20 H6 Z" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linejoin="round"/><path d="M9 8 Q9 4 12 4 Q15 4 15 8" stroke="currentColor" stroke-width="1.6" fill="none"/>',
+  plane:'<path d="M3 13 L21 8 L17 12 L19 19 L15 13 L9 16 L11 12 Z" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linejoin="round"/>',
+  train:'<path d="M7 4 H17 Q19 4 19 7 V15 Q19 18 16 18 H8 Q5 18 5 15 V7 Q5 4 7 4 Z" stroke="currentColor" stroke-width="1.6" fill="none"/><path d="M5 10 H19 M9 18 L7 21 M15 18 L17 21" stroke="currentColor" stroke-width="1.4" fill="none" stroke-linecap="round"/>',
+  city:'<path d="M4 20 V10 H9 V20 M9 20 V6 H15 V20 M15 20 V12 H20 V20" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linejoin="round"/>',
+  art:'<path d="M12 4 Q5 4 5 11 Q5 16 10 15 Q8 18 12 18 Q19 18 19 11 Q19 4 12 4 Z" stroke="currentColor" stroke-width="1.6" fill="none"/><circle cx="9" cy="10" r="1.1" fill="currentColor"/><circle cx="14" cy="9" r="1.1" fill="currentColor"/>',
+  dot:'<circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="1.8" fill="none"/>'
+};
+
+/* ====== 首頁插畫地圖(SVG)====== */
+const ILLUST_BG=`
+<defs>
+  <filter id="rough" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="11" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="7"/></filter>
+  <filter id="grain"><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="4" result="g"/><feColorMatrix in="g" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.5 0"/></filter>
+  <filter id="coastFeather" x="-20%" y="-20%" width="140%" height="140%"><feTurbulence type="fractalNoise" baseFrequency="0.018" numOctaves="3" seed="5" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="9" result="d"/><feGaussianBlur in="d" stdDeviation="6"/></filter>
+  <filter id="softInk" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2.4"/></filter>
+  <linearGradient id="landGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#efe7d3"/><stop offset="100%" stop-color="#e6dcc1"/></linearGradient>
+  <radialGradient id="seaWash" cx="60%" cy="82%" r="78%"><stop offset="0%" stop-color="#d4ddda"/><stop offset="60%" stop-color="#dde4e0"/><stop offset="100%" stop-color="#e6ebe6"/></radialGradient>
+  <!-- 海陸交界暈染:陸色→透明,羽化成水墨洇開 -->
+  <linearGradient id="coastBlend" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#e6dcc1" stop-opacity="0.9"/><stop offset="100%" stop-color="#e6dcc1" stop-opacity="0"/></linearGradient>
+  <filter id="paperLift" x="-40%" y="-40%" width="180%" height="180%"><feDropShadow dx="0" dy="1.5" stdDeviation="2.2" flood-color="#3a3026" flood-opacity="0.28"/></filter>
+  <filter id="sealInk" x="-30%" y="-30%" width="160%" height="160%"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" result="d"/><feComposite in="d" in2="d" operator="over"/></filter>
+  <filter id="sealRough"><feTurbulence type="fractalNoise" baseFrequency="0.5" numOctaves="3" seed="3" result="r"/><feColorMatrix in="r" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1.1 1.05" result="m"/><feComposite in="SourceGraphic" in2="m" operator="in"/></filter>
+  <!-- 青海波:重疊半圓弧,日式古地圖海紋(克制,只鋪海域) -->
+  <pattern id="seigaiha" x="0" y="0" width="44" height="22" patternUnits="userSpaceOnUse">
+    <path d="M-22,22 A22,22 0 0,1 22,22 M0,22 A22,22 0 0,1 44,22 M22,22 A22,22 0 0,1 66,22" fill="none" stroke="#a9c0c4" stroke-width="1" opacity="0.5"/>
+    <path d="M-11,22 A11,11 0 0,1 11,22 M11,22 A11,11 0 0,1 33,22 M33,22 A11,11 0 0,1 55,22" fill="none" stroke="#bcd0d2" stroke-width="0.8" opacity="0.4"/>
+  </pattern>
+  <!-- 海域遮罩:只讓青海波出現在海(下方),陸地不蓋 -->
+  <linearGradient id="goldCloud" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#cdae62" stop-opacity="0"/><stop offset="55%" stop-color="#cdae62" stop-opacity="0.22"/><stop offset="100%" stop-color="#cdae62" stop-opacity="0"/></linearGradient>
+  <filter id="cloudSoft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="9"/></filter>
+</defs>
+
+<!-- 海:淡青水洗(遠,留白上半) -->
+<rect x="0" y="0" width="1000" height="720" fill="url(#seaWash)"/>
+<!-- 青海波海紋:只鋪海域下半,克制 opacity,日式古地圖味 -->
+<rect x="0" y="560" width="1000" height="160" fill="url(#seigaiha)" opacity="0.55"/>
+<rect x="0" y="640" width="1000" height="80" fill="url(#seigaiha)" opacity="0.45"/>
+
+<!-- 主陸地:V1 西高東低的自然緩弧海岸線(更耐看的關東輪廓)+ 山水暈染技法 -->
+<g>
+  <!-- 暈染底:同形、羽化模糊,海陸之間墨色過渡帶 -->
+  <path filter="url(#coastFeather)" opacity="0.55"
+        d="M0,0 L1000,0 L1000,430 Q920,440 880,470 Q840,500 800,495 Q770,492 740,510 Q700,535 660,520 Q640,512 615,525 L600,560 Q560,575 540,560 Q520,548 500,560 L470,600 Q300,560 200,600 Q120,630 0,610 Z"
+        fill="#ddd2b4"/>
+  <!-- 陸地本體(ink-fill draw-on) -->
+  <path class="ink-fill" style="--delay:1.3s"
+        d="M0,0 L1000,0 L1000,430 Q920,440 880,470 Q840,500 800,495 Q770,492 740,510 Q700,535 660,520 Q640,512 615,525 L600,560 Q560,575 540,560 Q520,548 500,560 L470,600 Q300,560 200,600 Q120,630 0,610 Z"
+        fill="url(#landGrad)"/>
+  <!-- 海岸線:細、斷續、淡墨(非硬實線),只描輪廓筆意 -->
+  <path filter="url(#softInk)" opacity="0.5"
+        d="M1000,430 Q920,440 880,470 Q840,500 800,495 Q770,492 740,510 Q700,535 660,520 Q640,512 615,525 L600,560 Q560,575 540,560 Q520,548 500,560 L470,600 Q300,560 200,600 Q120,630 0,610"
+        fill="none" stroke="#b9aa84" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="40 7 16 10"/>
+</g>
+
+<!-- 三浦半島(鎌倉,西南):同樣羽化邊 -->
+<g>
+  <path filter="url(#coastFeather)" opacity="0.5" d="M55,585 Q115,605 158,628 Q192,645 182,682 Q168,708 120,702 Q72,694 52,655 Q42,615 55,585 Z" fill="#ddd2b4"/>
+  <path class="ink-fill" style="--delay:1.55s" d="M55,585 Q115,605 158,628 Q192,645 182,682 Q168,708 120,702 Q72,694 52,655 Q42,615 55,585 Z" fill="url(#landGrad)"/>
+  <path filter="url(#softInk)" opacity="0.45" d="M55,585 Q115,605 158,628 Q192,645 182,682 Q168,708 120,702 Q72,694 52,655 Q42,615 55,585 Z" fill="none" stroke="#b9aa84" stroke-width="1.4" stroke-dasharray="30 8"/>
+</g>
+
+<!-- 金雲霞帶:沿海岸一道極淡金雲,做陸海留白過渡(克制,blur 柔化) -->
+<path filter="url(#cloudSoft)" opacity="0.5"
+      d="M1000,455 Q900,470 820,492 Q740,512 660,540 Q560,575 470,615 Q300,580 120,640 L0,632 L0,690 Q200,650 470,672 Q620,640 740,580 Q860,540 1000,520 Z"
+      fill="url(#goldCloud)"/>
+
+<!-- 河川:隅田川/荒川(淡墨,軟,接到海) -->
+<g opacity="0.34" filter="url(#softInk)">
+  <path d="M820,30 Q812,130 800,230 Q790,330 782,408 Q776,450 772,486" fill="none" stroke="#a6bcc1" stroke-width="2.8" stroke-linecap="round"/>
+  <path d="M640,40 Q655,140 690,250 Q712,330 728,410 Q740,455 748,500" fill="none" stroke="#a6bcc1" stroke-width="2" stroke-linecap="round"/>
+</g>
+<!-- 山手線環(都心,淡金虛線) -->
+<ellipse cx="690" cy="200" rx="112" ry="116" fill="none" stroke="#c4a85f" stroke-width="1.4" stroke-dasharray="2 6" opacity="0.5"/>
+<text x="690" y="100" class="s-name" font-size="11" fill="#a8843c" opacity="0.62" letter-spacing="3" text-anchor="middle">山手線</text>
+<!-- 灣名(最淡墨題字) -->
+<text x="805" y="600" class="s-name" font-size="13" fill="#90a09a" opacity="0.6" letter-spacing="4">東京湾</text>
+<text x="250" y="700" class="s-name" font-size="12" fill="#90a09a" opacity="0.5" letter-spacing="4">相模湾</text>
+<!-- 陸地紙紋(極淡) -->
+<rect x="0" y="0" width="1000" height="400" filter="url(#grain)" opacity="0.045" style="mix-blend-mode:multiply"/>
+`;
+
+function buildIllust(){
+  const ns="http://www.w3.org/2000/svg";
+  const order=Object.keys(DAYS).map(Number).sort((a,b)=>a-b);
+  let stamps="";
+  order.forEach((n)=>{
+    const d=DAYS[n],[x,y]=d.pos, c=COL[d.cls], nm=d.title.split("・")[0].split("(")[0];
+    const label=`D${n} ${nm}`;
+    const tent=(n===2||n===3)?" tentative":"";
+    stamps+=`<g class="stamp ${d.cls}${tent}" data-day="${n}" data-seq="${n}" transform="translate(${x},${y})">
+      <circle class="ink-spread" cx="0" cy="0" r="30" fill="#2b2622"/>
+      <g class="stamp-inner">
+      <rect class="seal-bleed" x="-21" y="-21" width="42" height="42" fill="${c}" opacity="0.18"/>
+      <rect class="seal-box" x="-19" y="-19" width="38" height="38" fill="${c}"/>
+      <text class="s-kanji" font-size="25">${d.kanji}</text></g>
+      <text class="s-name" y="36">${label}</text></g>`;
+  });
+  const svg=`<svg class="map-illust" viewBox="0 0 1000 720" xmlns="${ns}">${ILLUST_BG}${stamps}</svg>`;
+  document.getElementById("illustWrap").innerHTML=svg;
+
+  // 幫每條墨線量真實長度,draw-on 才準
+  document.querySelectorAll("#illustWrap .ink-draw").forEach(p=>{
+    const L=p.getTotalLength();
+    p.style.setProperty("--len",L);
+  });
+
+  // 點擊綁定:墨色漫滿轉場 → 進入那天
+  document.querySelectorAll(".stamp").forEach(s=>{
+    s.addEventListener("click",e=>{
+      const n=+s.dataset.day;
+      const r=s.getBoundingClientRect();
+      transitionToDay(n, r.left+r.width/2, r.top+r.height/2, DAYS[n].kanji);
     });
   });
-}
 
-// ============ Render Main ============
-function renderContent() {
-  // 切換 day 時銷毀舊地圖避免 memory leak
-  destroyMap();
+  // ====== 開場時序編排(事件驅動,不靠寫死時間猜)======
+  // 流程: Loading → 淡出 → 展卷(unroll) → animationend 確認展開完成 → D1→D10 依序落印
+  const wrap=document.getElementById("illustWrap");
+  const stampEls=[...document.querySelectorAll(".stamp")].sort((a,b)=>(+a.dataset.seq)-(+b.dataset.seq));
 
-  const day = DAYS.find(d => d.n === currentDay);
-  const content = document.getElementById("dayContent");
-  const stats = computeStats(day);
-
-  let html = `
-    <div class="day-content">
-      <div class="day-header">
-        <div class="day-label">DAY ${day.n} · ${day.date} · ${day.weekday}</div>
-        <div class="day-title">${day.title}</div>
-        <div class="day-stats">
-          <span>📍 ${stats.spots} 站點</span>
-          <span>💴 約 ¥${stats.cost.toLocaleString()}/人</span>
-          <span>🚇 交通 ${stats.transitCount} 段</span>
-        </div>
-      </div>
-  `;
-
-  if (currentView === "list") {
-    html += '<div class="timeline">';
-    day.activities.forEach(a => {
-      if (a.transit) html += renderTransit(a);
-      else html += renderActivity(a);
+  function dropStampsInOrder(){
+    stampEls.forEach((el,i)=>{
+      const t=i*190;                       // 每枚間隔,看得出一天一天依序蓋
+      setTimeout(()=>el.classList.add("seal-drop"),t);
+      setTimeout(()=>el.classList.add("name-bleed"),t+300);
     });
-    html += '</div>';
-  } else {
-    html += renderMapView(day);
+  }
+  function revealTitles(){
+    document.querySelector(".home-head h1.brush")?.classList.add("go");
+    const rises=[...document.querySelectorAll(".home-head .ttl-rise")];
+    rises.forEach((el,i)=>setTimeout(()=>el.classList.add("go"),250+i*150));
   }
 
-  html += '</div>';
-  content.innerHTML = html;
-
-  // 地圖必須在 DOM 插入後才初始化
-  if (currentView === "map") {
-    requestAnimationFrame(() => initLeafletMap(day));
+  function startOpening(){
+    // 1) 淡出 loading
+    const ld=document.getElementById("loadScreen");
+    if(ld) ld.classList.add("done");
+    // 2) loading 淡出後展卷
+    setTimeout(()=>{
+      revealTitles();
+      wrap.classList.add("unroll");
+      // 3) 展卷動畫真正結束 → 才落印(animationend 確認,非猜時間)
+      let done=false;
+      const onEnd=(e)=>{
+        if(e.animationName!=="unroll"||done) return;
+        done=true; wrap.removeEventListener("animationend",onEnd);
+        setTimeout(dropStampsInOrder,180);   // 展開完成後再小緩衝
+      };
+      wrap.addEventListener("animationend",onEnd);
+      // 保險:萬一 animationend 沒觸發,1.7s 後仍落印
+      setTimeout(()=>{ if(!done){done=true; dropStampsInOrder();} },1700);
+    },650);
   }
+
+  // Loading 至少顯示 ~1.2s(載入感),DOM ready 後啟動
+  const LOAD_MIN=1200;
+  setTimeout(startOpening,LOAD_MIN);
 }
 
-function renderActivity(a) {
-  const searchQuery = encodeURIComponent(a.search || a.name);
-  const mapUrl = `https://www.google.com/maps/search/?api=1&query=${searchQuery}`;
-  return `
-    <div class="activity" data-cat="${a.cat}">
-      <div class="act-row1">
-        <span class="act-time">${a.time}</span>
-        <span class="act-cat" data-cat="${a.cat}">${a.cat}</span>
-      </div>
-      <div class="act-name">${a.name}</div>
-      ${a.desc ? `<div class="act-desc">${a.desc}</div>` : ""}
-      <div class="act-meta">
-        ${a.cost ? `<span class="meta-chip cost">💴 ${a.cost}</span>` : ""}
-        ${a.stay ? `<span class="meta-chip">⏱ ${a.stay}</span>` : ""}
-        ${a.book ? `<span class="meta-chip book">需預約</span>` : ""}
-      </div>
-      <div class="act-actions">
-        <a class="act-btn" href="${mapUrl}" target="_blank" rel="noopener">🗺️ 導航</a>
-        ${a.book ? `<a class="act-btn book-btn" href="${a.book}" target="_blank" rel="noopener">🎫 預約</a>` : ""}
-      </div>
-    </div>
-  `;
+/* 潑墨漫滿轉場 */
+function transitionToDay(n,cx,cy,kanji){
+  const wipe=document.getElementById("inkWipe");
+  const blob=wipe.querySelector(".blob");
+  const ek=wipe.querySelector(".ek");
+  // 清掉舊飛濺
+  wipe.querySelectorAll(".drop").forEach(d=>d.remove());
+  blob.style.left=(cx-23)+"px"; blob.style.top=(cy-23)+"px";
+  ek.textContent=kanji;
+  // 撒一圈飛濺墨點(從點擊處往外噴)
+  for(let i=0;i<9;i++){
+    const drop=document.createElement("div");
+    drop.className="drop";
+    const sz=4+Math.random()*11;
+    const ang=Math.random()*Math.PI*2, dist=40+Math.random()*120;
+    drop.style.width=drop.style.height=sz+"px";
+    drop.style.left=(cx-sz/2)+"px"; drop.style.top=(cy-sz/2)+"px";
+    drop.style.setProperty("--dx",Math.cos(ang)*dist+"px");
+    drop.style.setProperty("--dy",Math.sin(ang)*dist+"px");
+    drop.style.animationDelay=(Math.random()*0.12)+"s";
+    wipe.appendChild(drop);
+  }
+  wipe.classList.remove("fade");
+  wipe.classList.add("run");
+  // 墨滿之後開詳細頁,再淡出墨幕
+  setTimeout(()=>openDay(n),720);
+  setTimeout(()=>{wipe.classList.add("fade");},880);
+  setTimeout(()=>{wipe.classList.remove("run","fade");},1500);
 }
 
-function renderTransit(t) {
-  const transferText = t.transfers === 0 ? "直達" : `轉乘 ${t.transfers} 次`;
-  const walkText = t.walkTime > 0 ? `🚶 ${t.walkTime} 分` : "";
+/* ====== Leaflet 詳細地圖 ====== */
+let dmap=null, routeLayer=null, animTimers=[];
+function ensureMap(){
+  if(dmap) return;
+  dmap=L.map("dmap",{zoomControl:true,scrollWheelZoom:true,attributionControl:true}).setView([35.68,139.75],11);
+  L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png",
+    {attribution:'© OpenStreetMap © CARTO',maxZoom:19,subdomains:'abcd'}).addTo(dmap);
+}
 
-  let segsHtml = '';
-  if (t.segments && t.segments.length > 0) {
-    segsHtml = '<ul class="transit-segments">';
-    t.segments.forEach(s => {
-      if (s.type === "walk") {
-        segsHtml += `
-          <li class="transit-seg walk">
-            <span class="transit-seg-icon">🚶</span>
-            <span class="transit-seg-line">步行</span>
-            <span class="transit-seg-detail">${s.desc}</span>
-            <span class="transit-seg-time">${s.time} 分</span>
-          </li>`;
-      } else if (s.type === "train") {
-        const stopsText = s.stops ? ` · ${s.stops} 站` : "";
-        segsHtml += `
-          <li class="transit-seg train">
-            <span class="transit-seg-icon">🚆</span>
-            <span class="transit-seg-line">${s.line}</span>
-            <span class="transit-seg-detail">${s.from} → ${s.to}${stopsText}</span>
-            <span class="transit-seg-time">${s.time} 分</span>
-          </li>`;
-      } else if (s.type === "transfer") {
-        segsHtml += `
-          <li class="transit-seg transfer">
-            <span class="transit-seg-icon">🔄</span>
-            <span class="transit-seg-line">轉乘</span>
-            <span class="transit-seg-detail">於 ${s.at}</span>
-            <span class="transit-seg-time">${s.time} 分</span>
-          </li>`;
+function clearAnim(){animTimers.forEach(t=>clearTimeout(t));animTimers=[];}
+
+/* 線與腳印「一起前進」+ 鏡頭鎖線頭(劫盜地圖式跟拍)。
+   speed = 每幀進度(大=快);步行慢、地鐵快。done 於走完回呼。 */
+function drawSegment(a,b,color,speed,done){
+  const seg=L.polyline([[a.lat,a.lng],[a.lat,a.lng]],
+    {color:color,weight:2.6,opacity:.55,dashArray:"1 8",lineCap:"round"}).addTo(routeLayer);
+  const dLat=b.lat-a.lat, dLng=b.lng-a.lng;
+  const dist=Math.hypot(dLat,dLng);
+  // 飛白筆鋒:極短段補一條更淡的影線,尾端漸隱
+  const ghost=L.polyline([[a.lat,a.lng],[a.lat,a.lng]],
+    {color:color,weight:5,opacity:.10,lineCap:"round"}).addTo(routeLayer);
+
+  // 腳印參數(沿線左右交替),設最小間距避免近點擠成團
+  const px=dist?-dLng/dist:0, py=dist?dLat/dist:0;
+  const off=dist*0.016;
+  const ang=Math.atan2(dLng,dLat)*180/Math.PI;
+  const MIN_STEP=0.0016;                       // 最小腳印間距(緯經度),太近的兩點不撒腳印
+  let n=Math.floor(dist/MIN_STEP);
+  n=Math.min(7,Math.max(0,n));                 // 0=太近,不撒;最多7枚
+  const placed=new Array(n+1).fill(false);
+
+  // 前進速度依交通工具(步行慢、地鐵快);base 走路約比前版略快一點
+  let f=0;
+  const STEP=speed||0.014, MS=33;
+  const walk=setInterval(()=>{
+    f+=STEP;
+    if(f>=1){f=1;clearInterval(walk);}
+    const lat=a.lat+dLat*f, lng=a.lng+dLng*f;
+    seg.setLatLngs([[a.lat,a.lng],[lat,lng]]);
+    ghost.setLatLngs([[a.lat,a.lng],[lat,lng]]);
+    ghost.setStyle({opacity:.10*(1-f)});        // 飛白尾端漸隱
+    // ★ 鏡頭鎖線頭:固定縮放、逐幀瞬移到線頭(每幀位移極小→看起來連續平移、不跳、不變焦)
+    dmap.setView([lat,lng],dmap.getZoom(),{animate:false});
+    // 腳印跟著進度落地(線爬到哪就踩到哪)
+    for(let k=1;k<=n;k++){
+      const fk=k/(n+1);
+      if(!placed[k] && f>=fk){
+        placed[k]=true;
+        const side=(k%2===0)?1:-1;
+        const flat=a.lat+dLat*fk+py*off*side;
+        const flng=a.lng+dLng*fk+px*off*side;
+        const ic=L.divIcon({className:"footprint",iconSize:[12,12],iconAnchor:[6,6],
+          html:`<svg width="12" height="12" viewBox="0 0 12 12" style="transform:rotate(${ang}deg);opacity:0;animation:fpIn .45s ease forwards"><ellipse cx="6" cy="7" rx="2.5" ry="3.5" fill="${color}" opacity="0.5"/><circle cx="3.5" cy="3" r="1" fill="${color}" opacity="0.5"/><circle cx="6" cy="2.2" r="1.1" fill="${color}" opacity="0.5"/><circle cx="8.5" cy="3" r="1" fill="${color}" opacity="0.5"/></svg>`});
+        L.marker([flat,flng],{icon:ic,interactive:false}).addTo(routeLayer);
       }
-    });
-    segsHtml += '</ul>';
-  }
-
-  return `
-    <div class="transit">
-      <div class="transit-header">
-        <span class="transit-route">${t.from}</span>
-        <span class="transit-arrow">→</span>
-        <span class="transit-route">${t.to}</span>
-        <span class="confidence-tag">推論</span>
-        <div class="transit-summary">
-          <span class="summary-item">⏱ ${t.totalTime} 分</span>
-          <span class="summary-item">${transferText}</span>
-          ${walkText ? `<span class="summary-item">${walkText}</span>` : ""}
-          <span class="summary-item">¥${t.cost}</span>
-        </div>
-      </div>
-      ${segsHtml}
-      ${t.note ? `<div class="transit-note">💡 ${t.note}</div>` : ""}
-    </div>
-  `;
+    }
+    if(f>=1 && done) done();
+  },MS);
 }
 
-// ============ Map view ============
-function renderMapView(day) {
-  const spots = day.activities.filter(a => !a.transit && a.lat && a.lng);
-  if (spots.length === 0) {
-    return `<div class="map-container"><p style="color:var(--text-dim);text-align:center;padding:40px;">此日無可顯示地圖的站點</p></div>`;
-  }
+function openDay(n){
+  const d=DAYS[n];
+  // 填側欄
+  document.getElementById("dKanji").textContent=d.kanji;
+  document.getElementById("dKanji").style.background=COL[d.cls];
+  document.getElementById("detailSide").setAttribute("data-wm",d.kanji);
+  document.getElementById("dDate").textContent=d.date;
+  document.getElementById("dTitle").textContent=d.title;
+  document.getElementById("dOne").textContent=d.one;
+  document.getElementById("dIdx").textContent="第 "+d.idx+" 日";
 
-  // 用「地點名稱+lat,lng」做 Google Maps 連結，比純座標更準
-  const origin = encodeURIComponent(spots[0].search || spots[0].name);
-  const dest = encodeURIComponent(spots[spots.length-1].search || spots[spots.length-1].name);
-  const waypoints = spots.slice(1, -1).map(s => encodeURIComponent(s.search || s.name)).join("|");
-  const dirUrl = `https://www.google.com/maps/dir/?api=1&origin=${origin}&destination=${dest}${waypoints ? `&waypoints=${waypoints}` : ""}&travelmode=transit`;
-
-  // 列表
-  const listHtml = spots.map((s, i) => `
-    <div class="map-list-item" data-idx="${i}">
-      <div class="map-num" data-cat="${s.cat}">${i + 1}</div>
-      <div class="map-list-info">
-        <div class="map-list-name">${s.name}</div>
-        <div class="map-list-time">${s.time}${s.stay ? ` · ${s.stay}` : ""}</div>
-      </div>
-    </div>
-  `).join("");
-
-  // 圖例：本日出現過的分類
-  const cats = [...new Set(spots.map(s => s.cat))];
-  const legendHtml = cats.map(c => `
-    <span class="legend-item"><span class="legend-dot" data-cat="${c}"></span>${c}</span>
-  `).join("");
-
-  return `
-    <div class="map-container">
-      <div id="leafletMap" class="leaflet-map"></div>
-      <div class="map-legend">${legendHtml}</div>
-      <div class="map-list">${listHtml}</div>
-      <a class="map-fullroute" href="${dirUrl}" target="_blank" rel="noopener">
-        🚀 在 Google Maps 開啟完整路線（含即時路況）
-      </a>
-    </div>
-  `;
-}
-
-function destroyMap() {
-  if (leafletMap) {
-    leafletMap.remove();
-    leafletMap = null;
-  }
-  leafletMarkers = [];
-}
-
-function initLeafletMap(day) {
-  const spots = day.activities.filter(a => !a.transit && a.lat && a.lng);
-  if (spots.length === 0) return;
-
-  const mapEl = document.getElementById("leafletMap");
-  if (!mapEl) return;
-
-  // 建立地圖
-  leafletMap = L.map(mapEl, {
-    zoomControl: true,
-    scrollWheelZoom: true,
-  });
-
-  // OpenStreetMap 底圖
-  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    maxZoom: 19,
-    attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-  }).addTo(leafletMap);
-
-  // 加圖釘
-  const bounds = [];
-  spots.forEach((s, i) => {
-    const icon = L.divIcon({
-      className: 'custom-marker-wrapper',
-      html: `<div class="custom-marker" data-cat="${s.cat}"><div class="custom-marker-inner">${i + 1}</div></div>`,
-      iconSize: [32, 32],
-      iconAnchor: [16, 32],
-      popupAnchor: [0, -32],
-    });
-
-    const marker = L.marker([s.lat, s.lng], { icon }).addTo(leafletMap);
-    const gmapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(s.search || s.name)}`;
-    const popupHtml = `
-      <div class="popup-time">${s.time} · ${s.cat}</div>
-      <div class="popup-name">${s.name}</div>
-      <div class="popup-meta">
-        ${s.stay ? `⏱ ${s.stay}` : ""}
-        ${s.cost ? ` · 💴 ${s.cost}` : ""}
-      </div>
-      <a href="${gmapsUrl}" target="_blank" rel="noopener" class="popup-link">在 Google Maps 開啟 →</a>
-    `;
-    marker.bindPopup(popupHtml, { closeButton: true, maxWidth: 260 });
-    leafletMarkers.push(marker);
-    bounds.push([s.lat, s.lng]);
-  });
-
-  // 動線連線
-  if (spots.length >= 2) {
-    L.polyline(bounds, {
-      color: '#8b5a3c',
-      weight: 2,
-      opacity: 0.55,
-      dashArray: '6, 6',
-    }).addTo(leafletMap);
-  }
-
-  // 自動縮放包含所有點
-  if (bounds.length === 1) {
-    leafletMap.setView(bounds[0], 14);
-  } else {
-    leafletMap.fitBounds(bounds, { padding: [40, 40], maxZoom: 14 });
-  }
-
-  // 列表點擊聯動：點清單項目就跳到對應圖釘並開 popup
-  document.querySelectorAll('.map-list-item').forEach(item => {
-    item.addEventListener('click', () => {
-      const idx = parseInt(item.dataset.idx);
-      const marker = leafletMarkers[idx];
-      if (marker) {
-        leafletMap.setView(marker.getLatLng(), 15, { animate: true });
-        marker.openPopup();
-        // 視覺回饋：捲動到地圖
-        document.getElementById('leafletMap').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-      }
-    });
-  });
-}
-
-function computeStats(day) {
-  let spots = 0, transitCount = 0, cost = 0;
-  day.activities.forEach(a => {
-    if (a.transit) {
-      transitCount++;
-      if (typeof a.cost === "number") cost += a.cost;
-    } else {
-      spots++;
-      const m = a.cost && typeof a.cost === "string" && a.cost.match(/¥([\d,]+)/);
-      if (m) cost += parseInt(m[1].replace(/,/g, ""));
+  // 建路線清單 + 萃取「每段交通方式」(用於運鏡速度:地鐵快、步行慢)
+  const pts=d.stops.filter(s=>s.lat);
+  const segModes=[];        // segModes[i] = 第 i 個 lat-stop 走到第 i+1 個 lat-stop 的交通方式字串
+  let lastWasPt=false, pendingMode="";
+  d.stops.forEach(s=>{
+    if(s.trans){ pendingMode=s.trans.map(t=>t[0]).join(" "); }
+    else if(s.lat){
+      if(lastWasPt) segModes.push(pendingMode||"步行");
+      pendingMode=""; lastWasPt=true;
     }
   });
-  return { spots, transitCount, cost };
-}
-
-function buildBookings() {
-  document.getElementById("bookingList").innerHTML = BOOKINGS.map(b => `
-    <div class="booking-item">
-      <span class="booking-status">${b.status}</span>
-      <div class="booking-text">
-        <strong>${b.title}</strong>
-        <small>${b.note}</small>
-      </div>
-    </div>
-  `).join("");
-}
-
-// View toggle
-document.querySelectorAll(".view-btn").forEach(btn => {
-  btn.addEventListener("click", () => {
-    document.querySelectorAll(".view-btn").forEach(b => b.classList.remove("active"));
-    btn.classList.add("active");
-    currentView = btn.dataset.view;
-    renderContent();
+  let html="", pi=0;
+  d.stops.forEach(s=>{
+    if(s.trans){
+      const segs=s.trans.map(seg=>`<div class="trans-line"><span class="mode">${seg[0]}</span><span class="stn">${seg[1]}</span><span class="ar">─○─</span><span class="stn">${seg[2]}</span></div>`).join("");
+      html+=`<div class="trans-seg">${segs}</div>`;
+    }else{
+      const idx=s.lat?(++pi):0;
+      const nav=s.lat?`<a class="nav-btn" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${s.lat},${s.lng}">導航 ↗</a>`:"";
+      const note=s.note?`<div class="note ${s.info?'info':''}">${s.note}</div>`:"";
+      html+=`<div class="route-step ${s.lat?'':'noloc'}" data-pi="${s.lat?idx-1:''}">
+        <div class="dot">${s.lat?idx:'·'}</div>
+        <div class="tm">${s.t}</div><div class="nm">${s.n}</div>
+        ${s.d?`<div class="ds">${s.d}</div>`:""}${nav}${note}</div>`;
+    }
   });
+  document.getElementById("routeList").innerHTML=html;
+
+  // 顯示詳細頁
+  document.getElementById("detail").classList.add("show");
+  document.getElementById("detailBody").classList.remove("side-collapsed");
+  document.getElementById("sideToggle").innerHTML='<span class="arr">›</span>收合行程';
+  ensureMap();
+  const dmapEl=document.getElementById("dmap");
+  // 確保有卷軸接縫元素
+  if(!dmapEl.querySelector(".dmap-seam")){const sm=document.createElement("div");sm.className="dmap-seam";dmapEl.appendChild(sm);}
+  // ★ 展卷前先把鏡頭擺到路線起點(住處,D1除外為機場),這樣展開的就是路線起點、不是大範圍東京
+  const startPt = (n!==1) ? {lat:BASE.lat,lng:BASE.lng} : pts[0];
+  if(startPt) dmap.setView([startPt.lat,startPt.lng],14,{animate:false});
+  // 卷軸展開:墨幕散去後地圖由中央拉開,展開完成才畫路線
+  dmapEl.classList.remove("unrolling");
+  void dmapEl.offsetWidth;                       // 強制 reflow 以重啟動畫
+  setTimeout(()=>{
+    dmap.invalidateSize();
+    if(startPt) dmap.setView([startPt.lat,startPt.lng],14,{animate:false});
+    dmapEl.classList.add("unrolling");
+  },80);
+  // 展卷 1.0s 完成後再畫路線(避免地圖還被裁切時就跑動畫)
+  setTimeout(()=>{dmap.invalidateSize();drawRoute(n,pts,segModes);},1180);
+}
+
+/* 交通方式 → 走線速度(每幀進度 STEP):步行最慢,地鐵/電車/Skyliner 最快 */
+function segSpeed(mode){
+  const m=mode||"";
+  if(/Skyliner|新幹線|特急/.test(m)) return 0.030;          // 最快
+  if(/JR|地下鐵|地鐵|銀座線|百合海鷗|半藏門|西武|電車|横須賀|總武|山手/.test(m)) return 0.024; // 電車快
+  if(/計程車|車/.test(m)) return 0.020;
+  return 0.011;                                              // 步行(維持原本剛好的慢速)
+}
+
+/* 路線逐步亮起:半跟拍運鏡 + 線/腳印同步走(速度依交通工具) + 從住處出發(D1除外) */
+function drawRoute(n,pts,segModes){
+  segModes=segModes||[];
+  clearAnim();
+  if(routeLayer) dmap.removeLayer(routeLayer);
+  routeLayer=L.layerGroup().addTo(dmap);
+  const color=COL[DAYS[n].cls];
+
+  if(pts.length===0){dmap.setView([35.68,139.75],11);return;}
+
+  // 從住處出發:抵達日(D1,人從機場進來)不插起點;其餘在最前面插入 BASE
+  let seq=pts.slice();
+  let baseStart=false;
+  if(n!==1){ seq=[{lat:BASE.lat,lng:BASE.lng,n:"出發・"+BASE.name,base:true}, ...pts]; baseStart=true; }
+
+  // 每段(seq[i]→seq[i+1])的速度:對齊 segModes(注意 base 起點讓 index 偏移一格)
+  function speedFor(i){
+    // seq 第 i→i+1 段;pts 對應段 index = baseStart? i-1 : i;住處出發那段視為電車(從基地搭車到第一點)
+    const segIdx = baseStart ? i-1 : i;
+    if(segIdx<0) return 0.024;                 // BASE→第一點:當電車速
+    return segSpeed(segModes[segIdx]);
+  }
+
+  // 開場:不 fitBounds 瞬移。鏡頭先停在第一點(固定跟拍縮放),之後一路平移跟著線頭走
+  const FOLLOW_ZOOM=14;
+  if(seq.length===1){ dmap.setView([seq[0].lat,seq[0].lng],FOLLOW_ZOOM); }
+  else{ dmap.setView([seq[0].lat,seq[0].lng],FOLLOW_ZOOM,{animate:false}); }
+
+  const stepEls=[...document.querySelectorAll(".route-step")].filter(e=>e.dataset.pi!=="");
+  const markers=[];
+
+  // 在某點滴一個墨點(halo 暈開→實點),base 起點用空心小墨圈
+  function inkDot(p,i,isBase){
+    const halo=L.circleMarker([p.lat,p.lng],{radius:2,color:color,weight:0,fillColor:color,fillOpacity:.26}).addTo(routeLayer);
+    let hr=2;const spread=setInterval(()=>{hr+=1.6;halo.setRadius(hr);halo.setStyle({fillOpacity:Math.max(0,.26-(hr-2)/60)});if(hr>=18){clearInterval(spread);dmap.removeLayer(halo);}},24);
+    if(isBase){
+      const bm=L.circleMarker([p.lat,p.lng],{radius:0,color:color,weight:1.4,fillColor:"#f4efe4",fillOpacity:.9})
+        .addTo(routeLayer).bindPopup(`<div class="pop-d">起點・住處</div><div class="pop-n">${BASE.name}</div><div class="pop-x">小村井・每日從這裡出發</div>`);
+      let r=0;const g=setInterval(()=>{r+=.6;bm.setRadius(r);if(r>=5)clearInterval(g);},22);
+      // 房子圖標:縮小看全貌時認得出「家在這」
+      const hi=L.divIcon({className:"ink-glyph home-glyph",iconSize:[32,32],iconAnchor:[16,36],
+        html:`<svg width="32" height="32" viewBox="0 0 24 24" style="color:${color};opacity:0;animation:glyphIn .5s ease .15s forwards"><path d="M4 11 L12 4 L20 11" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linejoin="round" stroke-linecap="round"/><path d="M6 11 V20 H18 V11" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linejoin="round"/><path d="M10 20 V14 H14 V20" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linejoin="round"/></svg>`});
+      L.marker([p.lat,p.lng],{icon:hi,interactive:false}).addTo(routeLayer);
+      const la=L.divIcon({className:"area-label",iconSize:[60,18],iconAnchor:[-8,6],
+        html:`<span style="opacity:0;animation:areaIn .6s ease .3s forwards">住處</span>`});
+      L.marker([p.lat,p.lng],{icon:la,interactive:false}).addTo(routeLayer);
+      return;
+    }
+    const m=L.circleMarker([p.lat,p.lng],{radius:0,color:"#fff",weight:1.5,fillColor:color,fillOpacity:.95})
+      .addTo(routeLayer)
+      .bindPopup(`<div class="pop-d">DAY ${n} · ${DAYS[n].date}</div><div class="pop-n">${p.n}</div>${p.d?`<div class="pop-x">${p.d}</div>`:""}<a class="pop-go" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}">導航 ↗</a>`);
+    let r=0;const grow=setInterval(()=>{r+=.7;m.setRadius(r);if(r>=7.5)clearInterval(grow);},22);
+    // 水墨類型小圖標:浮在墨點上方,點地圖時連同 popup
+    const ty=iconType(p.n);
+    const gi=L.divIcon({className:"ink-glyph",iconSize:[30,30],iconAnchor:[15,34],
+      html:`<svg width="30" height="30" viewBox="0 0 24 24" style="color:${color};opacity:0;animation:glyphIn .5s ease .15s forwards">${INK[ty]||INK.dot}</svg>`});
+    L.marker([p.lat,p.lng],{icon:gi,interactive:false}).addTo(routeLayer);
+    // 沿線淡墨題字:標出該點所在區域名(像古地圖在地名間穿行,非空白)
+    const area=areaLabel(p.n);
+    if(area){
+      const la=L.divIcon({className:"area-label",iconSize:[80,18],iconAnchor:[-8,8],
+        html:`<span style="opacity:0;animation:areaIn .6s ease .3s forwards">${area}</span>`});
+      L.marker([p.lat,p.lng],{icon:la,interactive:false}).addTo(routeLayer);
+    }
+    const li=baseStart?i-1:i;            // 側欄索引(扣掉 base 起點)
+    if(li>=0 && stepEls[li]){stepEls[li].classList.add("lit");stepEls.forEach((e,j)=>e.classList.toggle("on",j===li));}
+    markers[li]=m;
+  }
+
+  // 逐點鏈式:落墨點 → 走線到下一點(鏡頭在 drawSegment 內鎖線頭連續平移)→ 落點 …
+  function step(i){
+    const p=seq[i];
+    inkDot(p,i,!!p.base);
+    if(i<seq.length-1){
+      // 略頓一下(看清落點)再開始走線;走線途中鏡頭自動跟線頭,不另外 flyTo
+      animTimers.push(setTimeout(()=>{
+        drawSegment(seq[i],seq[i+1],color,speedFor(i),()=>{
+          animTimers.push(setTimeout(()=>step(i+1),300));
+        });
+      },520));
+    }else{
+      // 全部走完:鏡頭平滑拉遠看全貌(唯一一次變焦,且是平滑非瞬移)
+      const bounds=L.latLngBounds(seq.map(q=>[q.lat,q.lng]));
+      animTimers.push(setTimeout(()=>dmap.flyToBounds(bounds,{padding:[70,70],maxZoom:14,duration:1.6}),900));
+    }
+  }
+  animTimers.push(setTimeout(()=>step(0),500));
+
+  // 側欄點擊 → 跳該點
+  stepEls.forEach((el,i)=>{
+    el.addEventListener("click",()=>{
+      if(markers[i]){dmap.setView([pts[i].lat,pts[i].lng],15);markers[i].openPopup();
+        stepEls.forEach((e,j)=>e.classList.toggle("on",j===i));}
+    });
+  });
+}
+
+document.getElementById("sideToggle").addEventListener("click",()=>{
+  const body=document.getElementById("detailBody");
+  const collapsed=body.classList.toggle("side-collapsed");
+  document.getElementById("sideToggle").innerHTML=collapsed
+    ? '<span class="arr">‹</span>展開行程'
+    : '<span class="arr">›</span>收合行程';
+  setTimeout(()=>{if(dmap)dmap.invalidateSize();},480);
 });
 
-// Init
-buildDayTabs();
-renderContent();
-buildBookings();
+document.getElementById("backBtn").addEventListener("click",()=>{
+  clearAnim();
+  // 墨水吸回:路線整層淡出收合,再退回首頁
+  if(routeLayer){
+    let op=1;const suck=setInterval(()=>{
+      op-=.12;
+      routeLayer.eachLayer(l=>{
+        if(l.setStyle) l.setStyle({opacity:Math.max(0,(l.options.opacity??.6)*op),fillOpacity:Math.max(0,(l.options.fillOpacity??.9)*op)});
+        if(l._icon) l._icon.style.opacity=Math.max(0,op);
+      });
+      if(op<=0){clearInterval(suck);document.getElementById("detail").classList.remove("show");}
+    },28);
+  }else{
+    document.getElementById("detail").classList.remove("show");
+  }
+});
+
+buildIllust();
 </script>
 </body>
 </html>
